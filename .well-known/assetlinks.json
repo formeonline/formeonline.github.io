@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "io.github.formeonline.twa",
       "sha256_cert_fingerprints": [
-        "EA:AB:50:73:AE:22:AB:84:22:D9:F2:D3:ED:13:E8:62:41:AD:38:A1:48:C1:AE:88:79:AB:57:4D:F2:FC:CA:25"
+        "EA:AB:50:73:AE:22:AB:84:22:D9:F2:D3:ED:13:E8:62:41:AD:38:A1:48:C1:AE:88:79:AB:57:4D:F2:FC:CA:25",
+        "8B:20:D9:6C:82:C4:09:51:35:EF:3D:A5:98:C1:56:BF:00:C7:40:6E:56:8F:EF:00:21:06:B1:B1:56:59:60:7B"
       ]
     }
   }
