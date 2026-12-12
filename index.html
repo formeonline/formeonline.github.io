@@ -1154,7 +1154,9 @@ body.is-admin #lokasi,body.is-admin .ft,body.is-admin nav [data-i="lokasi"]{disp
 .prv{position:absolute;left:8px;bottom:8px;z-index:2;background:#333;color:#fff;font-size:.68rem;font-weight:700;padding:3px 8px;border-radius:999px}
 i[data-ic] img{width:100%;height:100%;object-fit:contain;display:block}
 .h2-checks i[data-ic]{display:inline-block;width:20px;height:20px;vertical-align:-5px;margin-right:6px}
-.why-i>i[data-ic]{overflow:hidden;padding:6px;box-sizing:border-box}
+.why-i>i[data-ic]{overflow:hidden;padding:0;width:76px;height:76px;background:none;box-shadow:0 2px 8px rgba(255,79,154,.18)}
+.why-i>i[data-ic] img{object-fit:cover}
+.h2-checks i[data-ic] img{object-fit:cover;border-radius:6px}
 </style>
 </head>
 <body>
@@ -1398,7 +1400,7 @@ async function upload(inp){
     const r=await fetch(CONFIG.worker+"/upload/admin",{method:"POST",headers:{Authorization:"Bearer "+await user.getIdToken()},body:fd}),
     j=await r.json();if(!r.ok)throw new Error(j.error);
     inp.previousElementSibling.value=j.file_id;toast(isVid?"Video terunggah":"Foto terunggah");
-  }catch(e){toast("Gagal: "+e.message)}
+  }catch(e){toast(/fetch|network/i.test(e.message)?"Server upload tidak terjangkau. Sementara tempel URL gambar di kolomnya.":"Gagal: "+e.message)}
 }
 function hydrate(){
   document.querySelectorAll("i[data-ic]:not([data-ok])").forEach(async b=>{
