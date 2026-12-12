@@ -1421,7 +1421,7 @@ function hydrate(){
 }
 
 const HDEF={b_title:"Produk Best Seller",h_script:"For You, From Us.",h_title:"For Me Online",h_tag:"Knitwear & Women’s Fashion Wholesale",h_c1:"Grosir Only",h_c2:"Ready Stock",h_c3:"Harga Grosir",w_title:"Kenapa Pilih For Me Online\nsebagai Supplier Bisnis Fashion Kamu?",w1_t:"Koleksi Lengkap",w1_d:"Beragam model pakaian wanita, terutama koleksi rajut.",w2_t:"Harga Grosir",w2_d:"Semakin banyak belanja, semakin hemat.",w3_t:"Ready Stock",w3_d:"Stok tersedia dan siap dipesan."};
-const bestList=ps=>{const s=D.settings||{};return Array.isArray(s.best)?s.best:ps.slice(0,8).map((p,i)=>({t:p.name,d:"",img:p.img||"",tag:i===0?"Best Seller":""}))};
+const bestList=ps=>{const s=D.settings||{};return Array.isArray(s.best)?s.best:[]};
 const whyList=()=>{const s=D.settings||{};return Array.isArray(s.why)?s.why:[1,2,3].map(n=>({t:s["w"+n+"_t"]||HDEF["w"+n+"_t"],d:s["w"+n+"_d"]||HDEF["w"+n+"_d"],img:s["wi"+n]||""}))};
 const T=k=>(D.settings&&D.settings[k])||HDEF[k]||"";
 const ico=(cls,k)=>`<i class="${cls}" ${D.settings&&D.settings[k]?`data-ic="${esc(D.settings[k])}"`:""}></i>`;
