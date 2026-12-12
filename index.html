@@ -1515,7 +1515,7 @@ function vTesti(){
   const t=L("testimonials").filter(x=>x.ok===true).sort((a,b)=>b.ts-a.ts).slice(0,6);
   const hd=`<i class="fa-regular fa-heart"></i>`;
   return `<div class="sec2">${hd}<h2>Apa Kata Mereka?</h2>${hd}</div>
-  ${t.length?`<div class="tms">${t.map(x=>`<div class="tm2 ${phOk(x.img)?"ph":""}">${phOk(x.img)?`<button type="button" class="tm-ph" data-a="zoom" data-i="${x.id}" aria-label="Perbesar foto"><img src="${esc(x.img)}" alt="Foto testimoni" loading="lazy"></button>`:`<div class="av">${esc((x.name||"?").trim().charAt(0).toUpperCase())}</div>`}<div><p>${esc(x.text)}</p><b>${esc(x.name)}</b><div class="st">${stars(x.rating)}</div></div></div>`).join("")}</div>`:`<div class="empty"><i class="fa-solid fa-comment-dots"></i><p>Belum ada testimoni. Jadilah yang pertama!</p></div>`}
+  ${t.length?`<div class="tms">${t.map(x=>`<div class="tm2 ${phOk(x.img)?"ph":""}">${phOk(x.img)?`<button type="button" class="tm-ph" data-a="zoom" data-i="${x.id}" aria-label="Perbesar foto"><img src="${esc(x.img)}" alt="Foto testimoni" loading="lazy"></button>`:`<div class="av">${esc((x.name||"?").trim().charAt(0).toUpperCase())}</div>`}<div>${x.text?`<p>${esc(x.text)}</p>`:""}<b>${esc(x.name)}</b><div class="st">${stars(x.rating)}</div></div></div>`).join("")}</div>`:`<div class="empty"><i class="fa-solid fa-comment-dots"></i><p>Belum ada testimoni. Jadilah yang pertama!</p></div>`}
   <div class="tm-act"><button class="btn fill sm" data-a="tw"><i class="fa-solid fa-pen"></i> Tulis testimoni</button></div>`;
 }
 
@@ -2186,7 +2186,7 @@ tw(){
     <form class="au" id="tf">
       ${user?"":`<input name="name" placeholder="Nama kamu" maxlength="40" required>`}
       <select name="rating">${[5,4,3,2,1].map(n=>`<option value="${n}">${stars(n)}</option>`).join("")}</select>
-      <textarea name="text" placeholder="Ceritakan pengalaman belanjamu" maxlength="300" rows="4" required></textarea>
+      <textarea name="text" placeholder="Catatan (opsional) — boleh dikosongkan jika mengirim foto" maxlength="300" rows="3"></textarea>
       <div class="tph-wrap">
         <label class="tph-pick"><input type="file" id="tph" accept="image/*" hidden><div id="tpv" class="tph-prev"><i class="fa-solid fa-camera"></i><span>Foto (opsional)<br>rasio 3:4</span></div></label>
         <button type="button" class="chip" data-a="tphx">Hapus foto</button>
@@ -2235,9 +2235,10 @@ document.addEventListener("submit",async e=>{
   e.preventDefault();const f=e.target;
   if(f.id==="tf"){
     const v=Object.fromEntries(new FormData(f));
+    if(!String(v.text||"").trim()&&!tph)return toast("Isi catatan atau tambahkan foto");
     let pf={};if(user){try{pf=(await getDoc(doc(db,"users",user.uid))).data()||{}}catch(e){}}
     try{
-      await addDoc(collection(db,"testimonials"),{uid:user?user.uid:"guest",name:String(v.name||pf.name||(user&&user.displayName)||"Pembeli").trim().slice(0,40),rating:+v.rating,text:v.text.trim(),img:tph,ok:false,ts:Date.now()});tph="";
+      await addDoc(collection(db,"testimonials"),{uid:user?user.uid:"guest",name:String(v.name||pf.name||(user&&user.displayName)||"Pembeli").trim().slice(0,40),rating:+v.rating,text:String(v.text||"").trim(),img:tph,ok:false,ts:Date.now()});tph="";
       $("#md").classList.remove("open");toast("Terima kasih! Testimoni tampil setelah disetujui admin.");
     }catch(err){toast("Gagal: "+err.code)}
   }
