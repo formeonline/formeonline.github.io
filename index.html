@@ -1162,6 +1162,7 @@ i[data-ic] img{width:100%;height:100%;object-fit:contain;display:block}
 @media(min-width:1001px){.whyg{gap:16px}}
 .whyg .bs-i p{font-size:.76rem;color:var(--fg2);line-height:1.4;margin:0}
 .whyg .bs-i b{-webkit-line-clamp:3}
+.bs .bs-i p{font-size:.76rem;color:var(--fg2);line-height:1.4;margin:0}
 </style>
 </head>
 <body>
@@ -1419,7 +1420,8 @@ function hydrate(){
   });
 }
 
-const HDEF={h_script:"For You, From Us.",h_title:"For Me Online",h_tag:"Knitwear & Women’s Fashion Wholesale",h_c1:"Grosir Only",h_c2:"Ready Stock",h_c3:"Harga Grosir",w_title:"Kenapa Pilih For Me Online\nsebagai Supplier Bisnis Fashion Kamu?",w1_t:"Koleksi Lengkap",w1_d:"Beragam model pakaian wanita, terutama koleksi rajut.",w2_t:"Harga Grosir",w2_d:"Semakin banyak belanja, semakin hemat.",w3_t:"Ready Stock",w3_d:"Stok tersedia dan siap dipesan."};
+const HDEF={b_title:"Produk Best Seller",h_script:"For You, From Us.",h_title:"For Me Online",h_tag:"Knitwear & Women’s Fashion Wholesale",h_c1:"Grosir Only",h_c2:"Ready Stock",h_c3:"Harga Grosir",w_title:"Kenapa Pilih For Me Online\nsebagai Supplier Bisnis Fashion Kamu?",w1_t:"Koleksi Lengkap",w1_d:"Beragam model pakaian wanita, terutama koleksi rajut.",w2_t:"Harga Grosir",w2_d:"Semakin banyak belanja, semakin hemat.",w3_t:"Ready Stock",w3_d:"Stok tersedia dan siap dipesan."};
+const bestList=ps=>{const s=D.settings||{};return Array.isArray(s.best)?s.best:ps.slice(0,8).map((p,i)=>({t:p.name,d:"",img:p.img||"",tag:i===0?"Best Seller":""}))};
 const whyList=()=>{const s=D.settings||{};return Array.isArray(s.why)?s.why:[1,2,3].map(n=>({t:s["w"+n+"_t"]||HDEF["w"+n+"_t"],d:s["w"+n+"_d"]||HDEF["w"+n+"_d"],img:s["wi"+n]||""}))};
 const T=k=>(D.settings&&D.settings[k])||HDEF[k]||"";
 const ico=(cls,k)=>`<i class="${cls}" ${D.settings&&D.settings[k]?`data-ic="${esc(D.settings[k])}"`:""}></i>`;
@@ -1495,9 +1497,9 @@ function vHome(){
     ${whyList().map(x=>`<div class="bs"><div class="img" data-im="${esc(x.img||"")}"></div><div class="bs-i"><b>${esc(x.t||"")}</b>${x.d?`<p>${esc(x.d)}</p>`:""}</div></div>`).join("")}
   </div>
 
-  <div class="sec2" id="produk">${hd}<h2>Produk Best Seller</h2>${hd}</div>
+  <div class="sec2" id="produk">${hd}<h2>${esc(T("b_title"))}</h2>${hd}</div>
   <div class="best">
-    ${best.length?best.map((p,i)=>`<div class="bs"><div class="img" data-im="${esc(p.img)}">${i===0?`<span class="tag">Best Seller</span>`:""}</div><div class="bs-i"><b>${esc(p.name)}</b></div></div>`).join(""):noP}
+    ${bestList(ps).map(x=>`<div class="bs"><div class="img" data-im="${esc(x.img||"")}">${x.tag?`<span class="tag">${esc(x.tag)}</span>`:""}</div><div class="bs-i"><b>${esc(x.t||"")}</b>${x.d?`<p>${esc(x.d)}</p>`:""}</div></div>`).join("")}
     <div class="promo-c">
       <span class="script">Belanja Grosir<br>Jadi Lebih Mudah!</span>
       <p>Temukan koleksi lengkap kami dan dapatkan harga terbaik untuk bisnis kamu.</p>
