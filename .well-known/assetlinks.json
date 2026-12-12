@@ -1,8 +1,13 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "id.formeonline.twa",
-        "sha256_cert_fingerprints": ["AF:78:75:75:1C:CD:7F:71:90:23:80:CB:7C:66:02:3D:02:9E:95:65:B1:E8:99:82:42:E8:FE:12:EF:DF:EF:18"]
-      }
-    }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.formeonline.twa",
+      "sha256_cert_fingerprints": [
+        "CE:D7:1B:28:6B:81:1C:92:20:35:45:25:32:D3:D3:DB:87:1E:91:07:76:5C:30:BD:7A:6B:21:FC:4F:82:5D:FD",
+        "AF:78:75:75:1C:CD:7F:71:90:23:80:CB:7C:66:02:3D:02:9E:95:65:B1:E8:99:82:42:E8:FE:12:EF:DF:EF:18"
+      ]
+    }
+  }
+]
