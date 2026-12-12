@@ -1641,7 +1641,7 @@ function adminList(){
   }
   if(t==="testimonials"){
     const l=L("testimonials").sort((a,b)=>b.ts-a.ts);
-    el.innerHTML=l.length?l.map(x=>`<div class="it"><span>${phOk(x.img)?`<img class="adm-ph" src="${esc(x.img)}" alt="" data-a="zoom" data-i="${x.id}">`:""}<b>${esc(x.name)}</b> <span class="st">${stars(x.rating)}</span><br>${esc(x.text)}<br><small style="color:var(--mut)">${x.ok?"Tampil":"Menunggu persetujuan"}</small></span><span><button data-a="ok" data-i="${x.id}"><i class="fa-solid ${x.ok?"fa-eye-slash":"fa-check"}"></i></button><button data-a="del" data-i="${x.id}"><i class="fa-solid fa-trash"></i></button></span></div>`).join(""):`<div class="empty"><i class="fa-solid fa-comment-slash"></i><p>Belum ada testimoni.</p></div>`;
+    el.innerHTML=l.length?l.map(x=>`<div class="it"><span>${phOk(x.img)?`<img class="adm-ph" src="${esc(x.img)}" alt="" data-a="zoom" data-i="${x.id}">`:""}<b>${esc(x.name)}</b> <span class="st">${stars(x.rating)}</span><br>${x.text?`${esc(x.text)}<br>`:""}<small style="color:var(--mut)">${x.ok?"Tampil":"Menunggu persetujuan"}</small></span><span><button data-a="ok" data-i="${x.id}"><i class="fa-solid ${x.ok?"fa-eye-slash":"fa-check"}"></i></button><button data-a="del" data-i="${x.id}"><i class="fa-solid fa-trash"></i></button></span></div>`).join(""):`<div class="empty"><i class="fa-solid fa-comment-slash"></i><p>Belum ada testimoni.</p></div>`;
     return;
   }
   if(t==="settings"){
