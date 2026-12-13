@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ff4f9a">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-512.png">
 <title>Admin · For Me Online — Knitwear &amp; Women’s Fashion Wholesale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1415,7 +1417,7 @@ function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(
 /* ---- Skema form admin ---- */
 const S={
 categories:{t:"Kategori",f:[["name","Nama","text"],["icon","Ikon FA (mis. fa-shirt)","text"]]},
-products:{t:"Produk",f:[["name","Nama","text"],["cat","Kategori","sel:categories"],["price","Harga jual satuan","number"],["cost","Harga modal / HPP per pcs (rahasia, hanya admin)","cost"],["stock","Stok (pcs) — kosongkan bila tidak dilacak","numopt"],["sizes","Ukuran (pisah koma)","text"],["img","Foto utama (pilih file atau tempel URL)","text"],["video","Video produk (upload file ≤20 MB, atau tempel link YouTube / mp4)","video"],["variants","Varian warna — nama + foto per warna","variants"],["single","Boleh beli satuan","chk"],["minq","Minimal beli satuan (pcs) — kosongkan bila bebas","numopt"],["tiers","Bundel grosir — jumlah pcs & harga per paket","tiers"],["desc","Deskripsi","area"],["promo","Diskon khusus produk ini","promo"],["private","Private — sembunyikan dari pelanggan (hanya terlihat admin)","chk0"]]},
+products:{t:"Produk",f:[["name","Nama","text"],["cat","Kategori","sel:categories"],["price","Harga jual satuan","number"],["cost","Harga modal / HPP per pcs (rahasia, hanya admin)","cost"],["stock","Stok (pcs) — kosongkan bila tidak dilacak","numopt"],["sizes","Ukuran (pisah koma)","text"],["img","Foto utama (pilih file atau tempel URL)","text"],["video","Video produk (upload file ≤20 MB, atau tempel link YouTube / mp4)","video"],["variants","Varian warna — nama + foto per warna","variants"],["imgall","Foto All Colour (semua warna dalam satu gambar)","text"],["single","Boleh beli satuan","chk"],["minq","Minimal beli satuan (pcs) — kosongkan bila bebas","numopt"],["tiers","Bundel grosir — jumlah pcs & harga per paket","tiers"],["desc","Deskripsi","area"],["promo","Diskon khusus produk ini","promo"],["private","Private — sembunyikan dari pelanggan (hanya terlihat admin)","chk0"]]},
 discounts:{t:"Diskon",f:[["name","Nama diskon (mis. Grosir 200 pcs)","text"],["target","Produk yang diberi diskon","sel:products+all"],["min","Beli minimal (pcs) — isi 1 untuk diskon langsung","number"],["type","Jenis diskon","dtype"],["val","Nilai (persen, atau rupiah bila Potongan Rp)","number"],["on","Aktif","chk"]]},
 promos:{t:"Promo",f:[["title","Judul","text"],["text","Isi","text"],["code","Kode promo","text"],["percent","Potongan %","number"]]},
 bundles:{t:"Bundle",f:[["name","Nama","text"],["items","Produk (tahan Ctrl/Cmd)","multi:products"],["price","Harga bundle","number"],["img","Foto (pilih file atau tempel URL)","text"]]},
@@ -1691,7 +1693,7 @@ function vAdmin(){
   const utama=["orders","inv","fin","products"];
   const mbtn=([k,l,ic])=>`<button type="button" class="${k===adm.tab?"on":""}" data-a="tab" data-i="${k}" ${k===adm.tab?'aria-current="page"':""}><i class="fa-solid fa-${ic}"></i><em>${l}</em>${k==="orders"&&baru?`<u>${baru}</u>`:""}</button>`;
   return `<div class="dash">
-  <div class="dhead"><div><b>Dashboard Admin</b><small>${esc(user.email)}</small></div><a class="chip" href="index.html" target="_blank" rel="noopener"><i class="fa-solid fa-store"></i> Lihat toko</a>${keluar}</div>
+  <div class="dhead"><div><b>Dashboard Admin</b><small>${esc(user.email)}</small></div>${keluar}</div>
   <div class="dmenu" id="dmenu" popover role="navigation" aria-label="Menu admin">${groups.map(([g,ms])=>`<div class="dgrp"><span>${g}</span><div>${ms.map(mbtn).join("")}</div></div>`).join("")}</div>
   <div class="qact">
     <button type="button" data-a="qadd" data-i="products"><i class="fa-solid fa-plus"></i> Tambah produk</button>
@@ -1704,7 +1706,7 @@ function vAdmin(){
   </div>`;
 }
 
-const tierRow=(x={})=>`<div class="rw"><input data-f="name" placeholder="Nama paket (mis. Paket 1)" value="${esc(x.name||"")}"><input data-f="qty" type="number" min="1" inputmode="numeric" placeholder="Isi (pcs)" value="${esc(x.qty||"")}"><input data-f="price" type="number" min="0" inputmode="numeric" placeholder="Harga paket (Rp)" value="${esc(x.price||"")}"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
+const tierRow=(x={})=>`<div class="rw"><input data-f="name" placeholder="Nama paket (mis. Paket 1)" value="${esc(x.name||"")}"><input data-f="qty" type="number" min="1" inputmode="numeric" placeholder="Isi (pcs)" value="${esc(x.qty||"")}"><input data-f="price" type="number" min="0" inputmode="numeric" placeholder="Harga paket (Rp)" value="${esc(x.price||"")}"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button><label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:.8rem"><input type="checkbox" data-f="all" style="width:auto" ${x.all?"checked":""}> All Colour: warna dicampur otomatis, pembeli tidak memilih</label></div>`;
 const varRow=(x={})=>`<div class="rw vr"><input data-f="name" placeholder="Warna (mis. Pink)" value="${esc(x.name||"")}"><input data-f="img" placeholder="Foto warna (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
 const promoRow=(x={})=>`<div class="rw pr3"><label>Beli minimal (pcs)<input data-f="min" type="number" min="1" inputmode="numeric" placeholder="2000" value="${esc(x.min||"")}"></label><label>Jenis<select data-f="type"><option value="pct">Diskon %</option><option value="rp" ${x.type==="rp"?"selected":""}>Potongan Rp</option></select></label><label>Nilai<input data-f="val" type="number" min="1" inputmode="numeric" placeholder="20" value="${esc(x.val||"")}"></label><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
 const whyRow=(x={})=>`<div class="rw wr"><input data-f="t" placeholder="Judul (mis. Ready Stock)" value="${esc(x.t||"")}"><input data-f="d" placeholder="Keterangan singkat" value="${esc(x.d||"")}"><input data-f="img" placeholder="Foto (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
@@ -1734,7 +1736,7 @@ function fld([k,l,t],v){
     const vs=v||[];
     return `<label>${l}<select ${n} multiple size="4">${L(t.slice(6)).map(x=>`<option value="${x.id}" ${vs.includes(x.id)?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`;
   }
-  const showUpload = k==="img" || k==="hero" || /^(hi|wi)\d$/.test(k);
+  const showUpload = k==="img" || k==="imgall" || k==="hero" || /^(hi|wi)\d$/.test(k);
   return `<label>${l}<input ${n} type="${t}" value="${esc(v)}">${showUpload?`<input type="file" accept="image/*" data-up="1">`:""}</label>`;
 }
 
@@ -1780,10 +1782,10 @@ function adminList(){
   const cari=(adm.lq||"").toLowerCase();
   if(t==="products"){
     const l=L(t).filter(x=>String(x.name||"").toLowerCase().includes(cari)),b=(a,id,ic,lb,c="")=>`<button class="${c}" data-a="${a}" data-i="${id}"><i class="fa-solid fa-${ic}"></i>${lb}</button>`;
-    el.innerHTML=l.length?`<div class="pgrid">${l.map(x=>{const n=+x.stock,tr=tracked(x);return `<div class="pc">
+    el.innerHTML=`<div class="chips" style="margin:0 0 10px"><button class="chip on" data-a="bcm"><i class="fa-solid fa-print"></i> Cetak barcode (4 label / 80 mm)</button></div>`+(l.length?`<div class="pgrid">${l.map(x=>{const n=+x.stock,tr=tracked(x);return `<div class="pc">
       <span class="img" data-im="${esc(x.img||"")}"><i class="fa-solid fa-shirt"></i></span>
       <div class="pi"><b>${esc(x.name)}</b><strong>${rp(x.price)}</strong><span class="stk ${!tr?"na":n<=0?"out":n<=5?"low":"ok"}">${!tr?"Stok belum diisi":n<=0?"Habis":"Stok "+n}</span></div>
-      <div class="pa">${b("edit",x.id,"pen","Ubah")}${b("qr",x.id,"barcode","Kode")}${b("del",x.id,"trash","Hapus","hps")}</div></div>`}).join("")}</div>`:`<div class="empty"><i class="fa-solid fa-inbox"></i><p>Belum ada produk.</p></div>`;
+      <div class="pa">${b("edit",x.id,"pen","Ubah")}${b("qr",x.id,"barcode","Kode")}${b("del",x.id,"trash","Hapus","hps")}</div></div>`}).join("")}</div>`:`<div class="empty"><i class="fa-solid fa-inbox"></i><p>Belum ada produk.</p></div>`);
     hydrate();return;
   }
   el.innerHTML=L(t).filter(x=>String(x.name||x.title||x.code||"").toLowerCase().includes(cari)).map(x=>`<div class="it"><span><b>${esc(x.name||x.title)}</b><br><small style="color:var(--mut)">${t==="products"?prodSub(x):t==="bundles"?rp(x.price):t==="discounts"?(x.type?`${esc((D.products[x.target]||{}).name||"Semua produk")} · beli ≥${x.min||1} pcs → ${x.type==="rp"?rp(x.val):(+x.val||0)+"%"}`:(+x.percent||0)+"% (diskon kategori lama)"):t==="promos"?esc(x.code):""}</small></span><span>${t==="products"?`<button class="abtn" data-a="qr" data-i="${x.id}"><i class="fa-solid fa-barcode"></i> Barcode</button>`:""}<button class="abtn" data-a="edit" data-i="${x.id}"><i class="fa-solid fa-pen"></i> Ubah</button><button class="abtn" data-a="del" data-i="${x.id}"><i class="fa-solid fa-trash"></i> Hapus</button></span></div>`).join("")||`<div class="empty"><i class="fa-solid fa-inbox"></i><p>Belum ada data.</p></div>`;
@@ -1797,10 +1799,10 @@ const INCAT=[["penjualan","Penjualan produk (offline)"],["lain","Pemasukan lain"
 const OUTCAT=[["Operasional umum","Operasional umum"],["Ongkir","Ongkir"],["Iklan / promosi","Iklan / promosi"],["Gaji","Gaji"],["Sewa","Sewa"],["Packing","Packing"],["Lainnya","Lainnya"]];
 const scard=(l,v,c="")=>`<div class="sc"><small>${l}</small><b class="${c}">${v}</b></div>`;
 
-/* ---- printer struk (ESC/POS, 58 mm) ---- */
+/* ---- printer struk (ESC/POS, thermal 80 mm, 48 kolom) ---- */
 let pOut=null,pNama="Belum tersambung";
 const BLE_SVC=["000018f0-0000-1000-8000-00805f9b34fb","0000ff00-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","49535343-fe7d-4ae5-8fa9-9fafd205e455","e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
-const pStat=t=>{pNama=t;const el=$("#pst");if(el)el.textContent=t};
+const pStat=t=>{pNama=t;for(const q of["#pst","#pst2"]){const el=$(q);if(el)el.textContent=t}};
 async function sambungSPP(){
   if(!navigator.serial)return toast("Browser ini belum mendukung Web Serial");
   const port=await navigator.serial.requestPort();
@@ -1824,8 +1826,117 @@ async function cetak(teks){
   await pOut(new Uint8Array([27,64,...new TextEncoder().encode(bersih),10,10,10]));
 }
 const pAman=f=>f().catch(e=>{if(e.name!=="NotFoundError")toast("Printer: "+e.message)});
-const struk=x=>["STRUK PESANAN","-".repeat(32),new Date(x.ts).toLocaleString("id-ID"),"Nama: "+(x.name||""),x.code?"Kode: "+x.code:"","-".repeat(32),
-  ...(x.items||[]).map(i=>i.name+"\n  "+rp(i.price)),"-".repeat(32),"TOTAL: "+rp(x.total),"","Terima kasih"].filter((v,i)=>v!==""||i>5).join("\n");
+const KOL=48;
+const bs=t=>String(t==null?"":t).replace(/\u00a0/g," ").replace(/[^\x20-\x7e]/g,"");
+const baris=(kiri,kanan="")=>{kiri=bs(kiri);kanan=bs(kanan);const sisa=Math.max(8,KOL-kanan.length-1),ls=[];let t=kiri;
+  while(t.length>sisa){ls.push(t.slice(0,sisa));t=t.slice(sisa)}
+  ls.push(kanan?t.padEnd(KOL-kanan.length)+kanan:t);return ls.join("\n")};
+const tengah=t=>{t=bs(t);return " ".repeat(Math.max(0,Math.floor((KOL-t.length)/2)))+t};
+async function cetakStruk(x){
+  if(!pOut)return toast("Sambungkan printer dulu");
+  const en=t=>[...new TextEncoder().encode(t)],gr="-".repeat(KOL);
+  const b=[27,64,                                   /* reset */
+    27,97,1,27,69,1,...en("FOR ME ONLINE\n"),27,69,0, /* tengah + tebal */
+    ...en("STRUK PESANAN\n"),27,97,0,                 /* rata kiri */
+    ...en(gr+"\n"+baris("Tanggal",new Date(x.ts).toLocaleString("id-ID"))+"\n"+baris("Nama",x.name||"")+"\n"+(x.code?baris("Kode",x.code)+"\n":"")+gr+"\n"),
+    ...en((x.items||[]).map(i=>baris(i.name,rp(i.price))).join("\n")+"\n"+gr+"\n"),
+    27,69,1,...en(baris("TOTAL",rp(x.total))+"\n"),27,69,0,
+    ...en(gr+"\n"+tengah("Terima kasih")+"\n\n\n\n"),
+    29,86,66,0];                                      /* potong kertas */
+  await pOut(new Uint8Array(b));
+}
+async function cetakBarcode(id,n){
+  if(!pOut)return toast("Sambungkan printer dulu");
+  const x=D.products[id];if(!x)return;
+  if(typeof JsBarcode!=="function")return toast("Pembuat barcode gagal dimuat, cek internet lalu muat ulang");
+  const W=576,val=kode(id),bar=document.createElement("canvas");   /* 576 titik = 80 mm */
+  for(let w=4;w>=1;w--){JsBarcode(bar,val,{format:"CODE128",width:w,height:110,margin:0,displayValue:true,fontSize:26});if(bar.width<=W-16)break}
+  const c=document.createElement("canvas"),g=c.getContext("2d");
+  c.width=W;c.height=bar.height+96;
+  g.fillStyle="#fff";g.fillRect(0,0,W,c.height);g.fillStyle="#000";g.textAlign="center";
+  g.font="bold 26px sans-serif";g.fillText(String(x.name||""),W/2,30,W-20);
+  g.font="bold 28px sans-serif";g.fillText(rp(x.price),W/2,64,W-20);
+  g.drawImage(bar,Math.round((W-bar.width)/2),78);
+  const px=g.getImageData(0,0,W,c.height).data,bpr=W/8,H=c.height,bit=new Uint8Array(bpr*H);
+  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=(y*W+xx)*4;if(.299*px[i]+.587*px[i+1]+.114*px[i+2]<140)bit[y*bpr+(xx>>3)]|=0x80>>(xx&7)}
+  for(let k=0;k<n;k++){
+    await pOut(new Uint8Array([27,64]));
+    for(let y=0;y<H;y+=128){const h=Math.min(128,H-y);   /* kirim per 128 baris */
+      await pOut(new Uint8Array([29,118,48,0,bpr&255,bpr>>8,h&255,h>>8]));
+      await pOut(bit.subarray(y*bpr,(y+h)*bpr))}
+    await pOut(new Uint8Array([27,100,2,29,86,66,0]));   /* feed + potong */
+  }
+}
+/* ---- cetak barcode 4 label sebaris (80 mm = 4 x 20 mm = 4 x 144 titik) ---- */
+let bcSel=[],bcQ="";
+const BC_CW=144,BC_P=6;
+function bcWrap(g,t,max,baris){
+  const out=[];let cur="";
+  const dorong=()=>{if(cur.trim())out.push(cur.trim());cur=""};
+  for(const w of t.split(/\s+/)){
+    if(out.length>=baris)break;
+    const coba=cur?cur+" "+w:w;
+    if(g.measureText(coba).width<=max){cur=coba;continue}
+    if(cur){dorong();if(out.length>=baris)break}
+    if(g.measureText(w).width<=max){cur=w;continue}
+    for(const ch of w){if(g.measureText(cur+ch).width>max){dorong();if(out.length>=baris)break}cur+=ch}
+  }
+  if(out.length<baris)dorong();
+  return out.slice(0,baris);
+}
+function bcRow(ids){
+  const bars=ids.map(id=>{const b=document.createElement("canvas");
+    JsBarcode(b,kode(id),{format:"CODE128",width:2,height:64,margin:0,displayValue:true,fontSize:16,textMargin:2});return b});
+  const TH=76,len=Math.max(...bars.map(b=>b.width)),c=document.createElement("canvas"),g=c.getContext("2d");
+  c.width=BC_CW*4;c.height=TH+len+16;
+  g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
+  ids.forEach((id,k)=>{
+    const p=D.products[id]||{},cx=k*BC_CW+BC_CW/2,b=bars[k];
+    g.fillStyle="#000";g.textAlign="center";
+    g.font="bold 17px sans-serif";bcWrap(g,String(p.name||""),BC_CW-2*BC_P,2).forEach((t,i)=>g.fillText(t,cx,20+i*19));
+    g.font="bold 19px sans-serif";g.fillText(rp(p.price),cx,TH-12,BC_CW-2*BC_P);
+    g.save();g.translate(cx+b.height/2,TH);g.rotate(Math.PI/2);g.drawImage(b,0,0);g.restore();  /* barcode tegak */
+  });
+  return c;
+}
+function bcRefresh(){
+  const q=bcQ.toLowerCase(),l=$("#bcl");if(!l)return;
+  l.innerHTML=L("products").filter(p=>String(p.name||"").toLowerCase().includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name)))
+    .map(p=>`<button class="chip ${bcSel.includes(p.id)?"on":""}" data-a="bct" data-i="${p.id}" style="text-align:left;justify-content:flex-start">${bcSel.includes(p.id)?(bcSel.indexOf(p.id)+1)+". ":""}${esc(p.name)} <small>${esc(kode(p.id))}</small></button>`).join("")||"<small>Produk tidak ditemukan</small>";
+  $("#bcc").textContent=bcSel.length;
+  const im=$("#bcp");
+  if(bcSel.length&&typeof JsBarcode==="function"){im.src=bcRow(bcSel).toDataURL("image/png");im.style.display="block"}else im.style.display="none";
+}
+function bcModal(){
+  bcSel=bcSel.filter(id=>D.products[id]);
+  $("#md").classList.add("open");
+  $("#mb").innerHTML=`<b>Cetak barcode · 4 label per baris (80 mm)</b>
+    <input id="bcq" placeholder="Cari produk" value="${esc(bcQ)}" style="width:100%;margin:8px 0;padding:9px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit">
+    <div id="bcl" style="max-height:190px;overflow:auto;display:grid;gap:6px;margin:0 0 8px"></div>
+    <p class="dhelp" style="margin:4px 0">Dipilih <b id="bcc">0</b>/4 produk (urutan = kiri ke kanan)</p>
+    <img id="bcp" alt="Pratinjau" style="width:100%;display:none;border:1px solid var(--bd);margin:6px 0;background:#fff">
+    <div style="display:flex;gap:8px;align-items:center;margin:8px 0"><label for="bcr" style="font-size:13px">Jumlah baris</label><input id="bcr" type="number" min="1" max="20" value="1" inputmode="numeric" style="width:72px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit"><button class="btn fill" data-a="pbc4" style="flex:1"><i class="fa-solid fa-print"></i> Cetak</button></div>
+    <p class="dhelp" style="margin:4px 0">Printer: <b id="pst2">${esc(pNama)}</b></p>
+    <div class="chips"><button class="chip" data-a="pspp">Sambung SPP</button><button class="chip" data-a="pble">Sambung BLE</button></div>
+    <button class="chip" data-a="closem">Tutup</button>`;
+  $("#bcq").addEventListener("input",e=>{bcQ=e.target.value;bcRefresh()});
+  bcRefresh();
+}
+async function cetakBarcode4(ids,n){
+  if(!pOut)return toast("Sambungkan printer dulu");
+  if(!ids.length)return toast("Pilih produk dulu");
+  if(typeof JsBarcode!=="function")return toast("Pembuat barcode gagal dimuat, cek internet lalu muat ulang");
+  const c=bcRow(ids),W=c.width,H=c.height,bpr=W/8,px=c.getContext("2d").getImageData(0,0,W,H).data,bit=new Uint8Array(bpr*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(.299*px[i]+.587*px[i+1]+.114*px[i+2]<140)bit[y*bpr+(x>>3)]|=0x80>>(x&7)}
+  await pOut(new Uint8Array([27,64]));
+  for(let k=0;k<n;k++){
+    for(let y=0;y<H;y+=128){const h=Math.min(128,H-y);
+      await pOut(new Uint8Array([29,118,48,0,bpr&255,bpr>>8,h&255,h>>8]));
+      await pOut(bit.subarray(y*bpr,(y+h)*bpr))}
+    if(k<n-1)await pOut(new Uint8Array([27,100,1]));
+  }
+  await pOut(new Uint8Array([27,100,3,29,86,66,0]));
+}
 
 function ordList(el){
   const f=adm.of||"all",all=L("orders").sort((a,b)=>b.ts-a.ts);
@@ -2183,6 +2294,9 @@ qr(id){
   $("#md").classList.add("open");
   $("#mb").innerHTML=`<img src="${png}" alt="Barcode ${esc(kode(id))}" style="display:block;width:100%">
     <a class="btn fill" href="${png}" download="barcode_${kode(id)}.png" style="width:100%"><i class="fa-solid fa-download"></i> Unduh PNG</a>
+    <div style="display:flex;gap:8px;align-items:center;margin:10px 0 6px"><label for="bcn" style="font-size:13px">Jumlah label</label><input id="bcn" type="number" min="1" max="50" value="1" inputmode="numeric" style="width:72px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit"><button class="btn fill" data-a="pbc" data-i="${id}" style="flex:1"><i class="fa-solid fa-print"></i> Cetak (80 mm)</button></div>
+    <p class="dhelp" style="margin:4px 0">Printer: <b id="pst2">${esc(pNama)}</b></p>
+    <div class="chips"><button class="chip" data-a="pspp">Sambung SPP</button><button class="chip" data-a="pble">Sambung BLE</button></div>
     <button class="chip" data-a="closem">Tutup</button>`;
 },
 go(i){const pg=(location.hash.slice(1)||"home").split("/")[0];if(["ready","p","admin"].includes(pg)){pendingGo=i;location.hash="#home"}else scrollToId(i)},
@@ -2345,9 +2459,13 @@ zoom(i){const x=D.testimonials[i];if(!x||!phOk(x.img))return;$("#md").classList.
 tab(i){adm.tab=i;adm.edit=null;adm.add=false;adm.lq="";paint();if(innerWidth<900){const m=$(".dmain");if(m)m.scrollIntoView({behavior:"smooth"})}},
 edit(i){adm.edit=i;adminForm();scrollTo(0,0)},
 pspp(){pAman(sambungSPP)},
+bcm(){bcModal()},
+bct(i){const k=bcSel.indexOf(i);if(k>=0)bcSel.splice(k,1);else if(bcSel.length>=4)return toast("Maksimal 4 produk");else bcSel.push(i);bcRefresh()},
+pbc4(){const n=Math.max(1,Math.min(20,Math.floor(+($("#bcr")||{}).value)||1));pAman(()=>cetakBarcode4([...bcSel],n))},
+pbc(i){const n=Math.max(1,Math.min(50,Math.floor(+($("#bcn")||{}).value)||1));pAman(()=>cetakBarcode(i,n))},
 pble(){pAman(sambungBLE)},
-ptes(){pAman(()=>cetak("TES CETAK\nPrinter siap dipakai."))},
-pstruk(i){const x=D.orders[i];if(x)pAman(()=>cetak(struk(x)))},
+ptes(){pAman(()=>cetak("TES CETAK 80 mm\n"+"0123456789".repeat(4)+"01234567\nKalau angka di atas satu baris penuh,\nlebar kertas sudah pas."))},
+pstruk(i){const x=D.orders[i];if(x)pAman(()=>cetakStruk(x))},
 cancel(){adm.edit=null;adm.add=false;adminForm()},
 qadd(i){adm.tab=i;adm.edit=null;adm.add=true;adm.lq="";paint();const m=$(".dmain");if(m)m.scrollIntoView({behavior:"smooth"})},
 tw(){
@@ -2440,7 +2558,7 @@ document.addEventListener("submit",async e=>{
   if(f.id==="fm"){
     const t=adm.tab,o={};let costVal=0;
     for(const [k,,ty] of S[t].f){
-      if(ty==="tiers"){o[k]=[...f.querySelectorAll('[data-list="tiers"] .rw')].map((r,i)=>({name:r.querySelector('[data-f="name"]').value.trim()||"Paket "+(i+1),qty:Math.round(+r.querySelector('[data-f="qty"]').value)||0,price:Math.round(+r.querySelector('[data-f="price"]').value)||0})).filter(x=>x.qty>0&&x.price>0);continue}
+      if(ty==="tiers"){o[k]=[...f.querySelectorAll('[data-list="tiers"] .rw')].map((r,i)=>({name:r.querySelector('[data-f="name"]').value.trim()||"Paket "+(i+1),qty:Math.round(+r.querySelector('[data-f="qty"]').value)||0,price:Math.round(+r.querySelector('[data-f="price"]').value)||0,all:r.querySelector('[data-f="all"]').checked})).filter(x=>x.qty>0&&x.price>0);continue}
       if(ty==="variants"){o[k]=[...f.querySelectorAll('[data-list="variants"] .rw')].map(r=>({name:r.querySelector('[data-f="name"]').value.trim(),img:r.querySelector('[data-f="img"]').value.trim()})).filter(x=>x.name);continue}
       if(ty==="best"){o[k]=[...f.querySelectorAll('[data-list="best"] .rw')].map(r=>{const g=n=>r.querySelector(`[data-f="${n}"]`).value.trim();return {t:g("t"),d:g("d"),tag:g("tag"),img:g("img")}}).filter(x=>x.t||x.img);continue}
       if(ty==="why"){o[k]=[...f.querySelectorAll('[data-list="why"] .rw')].map(r=>{const g=n=>r.querySelector(`[data-f="${n}"]`).value.trim();return {t:g("t"),d:g("d"),img:g("img")}}).filter(x=>x.t||x.d||x.img);continue}
@@ -2526,5 +2644,6 @@ onAuthStateChanged(auth,async u=>{
 });
 paint();
 </script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
