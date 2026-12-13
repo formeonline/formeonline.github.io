@@ -1892,15 +1892,18 @@ function bcWrap(g,t,max,baris){
 function bcRow(ids){
   const bars=ids.map(id=>{const b=document.createElement("canvas");
     JsBarcode(b,kode(id),{format:"CODE128",width:2,height:64,margin:0,displayValue:true,fontSize:16,textMargin:2});return b});
-  const TH=76,len=Math.max(...bars.map(b=>b.width)),c=document.createElement("canvas"),g=c.getContext("2d");
-  c.width=BC_CW*4;c.height=TH+len+16;
+  const len=Math.max(320,...bars.map(b=>b.width)),c=document.createElement("canvas"),g=c.getContext("2d");
+  c.width=BC_CW*4;c.height=len+16;
   g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
   ids.forEach((id,k)=>{
-    const p=D.products[id]||{},cx=k*BC_CW+BC_CW/2,b=bars[k];
+    const p=D.products[id]||{},b=bars[k];
+    g.save();g.translate((k+1)*BC_CW,8);g.rotate(Math.PI/2);  /* satu label diputar: nama memanjang di atas barcode */
     g.fillStyle="#000";g.textAlign="center";
-    g.font="bold 17px sans-serif";bcWrap(g,String(p.name||""),BC_CW-2*BC_P,2).forEach((t,i)=>g.fillText(t,cx,20+i*19));
-    g.font="bold 19px sans-serif";g.fillText(rp(p.price),cx,TH-12,BC_CW-2*BC_P);
-    g.save();g.translate(cx+b.height/2,TH);g.rotate(Math.PI/2);g.drawImage(b,0,0);g.restore();  /* barcode tegak */
+    g.font="bold 17px sans-serif";const nm=bcWrap(g,String(p.name||""),len-2*BC_P,2);
+    nm.forEach((t,i)=>g.fillText(t,len/2,(nm.length>1?18:30)+i*18));
+    g.font="bold 19px sans-serif";g.fillText(rp(p.price),len/2,56);
+    g.drawImage(b,(len-b.width)/2,BC_CW-b.height-2);
+    g.restore();
   });
   return c;
 }
