@@ -1319,7 +1319,7 @@ categories:{t:"Kategori",f:[["name","Nama","text"],["icon","Ikon FA (mis. fa-shi
 products:{t:"Produk",f:[["name","Nama","text"],["cat","Kategori","sel:categories"],["price","Harga jual satuan","number"],["cost","Harga modal / HPP per pcs (rahasia, hanya admin)","cost"],["stock","Stok (pcs) — kosongkan bila tidak dilacak","numopt"],["sizes","Ukuran (pisah koma)","text"],["img","Foto utama (pilih file atau tempel URL)","text"],["video","Video produk (upload file ≤20 MB, atau tempel link YouTube / mp4)","video"],["variants","Varian warna — nama + foto per warna","variants"],["imgall","Foto All Colour (semua warna dalam satu gambar)","text"],["single","Boleh beli satuan","chk"],["minq","Minimal beli satuan (pcs) — kosongkan bila bebas","numopt"],["tiers","Bundel grosir — jumlah pcs & harga per paket","tiers"],["desc","Deskripsi","area"],["private","Private — sembunyikan dari pelanggan (hanya terlihat admin)","chk0"]]},
 discounts:{t:"Diskon",f:[["name","Nama","text"],["percent","Persen","number"],["target","Berlaku untuk","sel:categories+all"],["on","Aktif","chk"]]},
 promos:{t:"Promo",f:[["title","Judul","text"],["text","Isi","text"],["code","Kode promo","text"],["percent","Potongan %","number"]]},
-bundles:{t:"Bundle",f:[["name","Nama","text"],["items","Produk (tahan Ctrl/Cmd)","multi:products"],["price","Harga bundle","number"],["img","Foto (pilih file atau tempel URL)","text"]]},
+bundles:{t:"Bundle",f:[["name","Nama","text"],["pick","Isi pcs, pembeli pilih sendiri (mis. 50). Kosongkan untuk bundel tetap","numopt"],["items","Produk yang masuk bundel / boleh dipilih (pilih sendiri: kosong = semua produk)","multi:products"],["price","Harga bundle","number"],["img","Foto (pilih file atau tempel URL)","text"]]},
 settings:{t:"Kontak",f:[["shop","Nama toko","text"],["wa","WhatsApp (62...)","text"],["ig","Instagram (username)","text"],["tg","Telegram (username)","text"],["tt","TikTok (username tanpa @)","text"],["yt","YouTube (link atau @nama)","text"],["hero","Foto hero (URL atau upload) — otomatis di-tint pink","text"]]}
 };
 
@@ -1334,17 +1334,19 @@ const opts=p=>[...(canSingle(p)?[{k:-1,name:"Satuan",qty:1,price:pr(p),orig:+p.p
 const kode=id=>"FM-"+String(id).slice(0,6).toUpperCase();
 const tampil=x=>!!x&&(isAdmin||!x.private);
 const katalog=()=>L("products").filter(tampil);
-const bundleTampil=b=>(b.items||[]).every(i=>!D.products[i]||tampil(D.products[i]));
+const poolB=b=>((b.items||[]).length?b.items.map(i=>D.products[i]&&{id:i,...D.products[i]}).filter(Boolean):L("products")).filter(p=>tampil(D.products[p.id])&&!soldOut(p));
+const picksDi=(pid,w)=>cart.reduce((n,c)=>n+(c.t==="x"?(c.q||1)*c.picks.reduce((a,x)=>a+(x[0]===pid&&(w===undefined||x[1]===w)?x[3]:0),0):0),0);
+const bundleTampil=b=>b.pick?poolB(b).length>0:(b.items||[]).every(i=>!D.products[i]||tampil(D.products[i]));
 const perPcs=o=>Math.round(o.price/o.qty);
 const minQ=p=>Math.max(1,Math.round(+p.minq)||1);
 const campur=p=>pv.t>=0&&!!((p.tiers||[])[pv.t]||{}).all;
 const needMix=p=>(p.variants||[]).length>0&&!campur(p)&&(pv.t>=0||minQ(p)>1);
 const mixSum=()=>Object.values(pv.mix||{}).reduce((a,n)=>a+n,0);
 const satuanDiKeranjang=id=>cart.reduce((n,c)=>n+(c.t==="p"&&c.id===id&&(c.k??-1)<0?c.q||1:0),0);
-const pcsDiKeranjang=id=>cart.reduce((n,c)=>n+(c.t==="p"&&c.id===id?(c.q||1)*((c.k??-1)>=0?+((D.products[id].tiers||[])[c.k]||{}).qty||1:1):0),0);
+const pcsDiKeranjang=id=>picksDi(id)+cart.reduce((n,c)=>n+(c.t==="p"&&c.id===id?(c.q||1)*((c.k??-1)>=0?+((D.products[id].tiers||[])[c.k]||{}).qty||1:1):0),0);
 const kurangMin=()=>[...new Set(cart.filter(c=>c.t==="p"&&(c.k??-1)<0).map(c=>c.id))].map(id=>{const x=D.products[id];if(!x)return"";const k=minQ(x)-satuanDiKeranjang(id);return k>0?`${x.name}: minimal ${minQ(x)} pcs, tambah ${k} pcs lagi`:""}).filter(Boolean);
 const stokW=(p,w)=>Object.hasOwn(p.vstock||{},w)?Math.max(0,+p.vstock[w]):null;
-const diKeranjangW=(id,w)=>cart.reduce((n,c)=>{if(c.t!=="p"||c.id!==id)return n;const p=D.products[id],k=c.k??-1,q=c.q||1;if(c.mix)return n+q*c.mix.reduce((a,x)=>a+(x[0]===w?x[1]:0),0);const v=(p.variants||[])[c.v];return n+(v&&v.name===w?q*(k>=0?+((p.tiers||[])[k]||{}).qty||1:1):0)},0);
+const diKeranjangW=(id,w)=>picksDi(id,w)+cart.reduce((n,c)=>{if(c.t!=="p"||c.id!==id)return n;const p=D.products[id],k=c.k??-1,q=c.q||1;if(c.mix)return n+q*c.mix.reduce((a,x)=>a+(x[0]===w?x[1]:0),0);const v=(p.variants||[])[c.v];return n+(v&&v.name===w?q*(k>=0?+((p.tiers||[])[k]||{}).qty||1:1):0)},0);
 const sisaTeks=(p,w)=>{const s=stokW(p,w);return s===null?"":`<small style="display:block;font-weight:500;color:var(--mut)">${s?"Stok "+s:"Habis"}</small>`};
 function colorHTML(p){
   const vs=p.variants||[];if(!vs.length)return"";
@@ -1475,9 +1477,9 @@ const bcard=b=>`<article class="card">
   </div>
   <div class="info">
     <b>${esc(b.name)}</b>
-    <span class="mu">${(b.items||[]).map(i=>esc((D.products[i]||{}).name||"")).join(", ")}</span>
+    <span class="mu">${b.pick?`Pilih sendiri ${+b.pick} pcs, bebas campur produk`:(b.items||[]).map(i=>esc((D.products[i]||{}).name||"")).join(", ")}</span>
     <div class="price">${rp(b.price)}</div>
-    <div class="row"><button class="add" data-a="addb" data-i="${b.id}"><i class="fa-solid fa-cart-plus"></i> Tambah</button></div>
+    <div class="row"><button class="add" data-a="${b.pick?"pilihb":"addb"}" data-i="${b.id}"><i class="fa-solid fa-cart-plus"></i> ${b.pick?"Pilih isi":"Tambah"}</button></div>
   </div>
 </article>`;
 
@@ -1832,7 +1834,13 @@ const refresh=()=>{const adminOpen=location.hash==="#admin"&&$("#al");adminOpen?
 addEventListener("hashchange",()=>{scrollTo(0,0);paint()});
 
 /* ---- Keranjang & checkout ---- */
-function lines(){return cart.map((c,i)=>{if(c.t==="b"){const b=D.bundles[c.id];return b&&bundleTampil(b)&&{name:"Bundle: "+b.name,price:+b.price,q:c.q||1,img:b.img,bits:b.items||[],i}}const p=D.products[c.id];if(!tampil(p))return null;const k=c.k??-1,v=c.v??-1,t=k>=0?(p.tiers||[])[k]:null,vr=v>=0?(p.variants||[])[v]:null;if(k>=0&&!t)return null;
+let bp={id:"",n:{}};
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.bk;if(!k)return;bp.n[k]=Math.max(0,Math.floor(+e.target.value)||0);
+  const b=D.bundles[bp.id];$("#bpt").textContent=`Terpilih ${Object.values(bp.n).reduce((a,n)=>a+n,0)} / ${+(b||{}).pick||0} pcs`});
+function lines(){return cart.map((c,i)=>{if(c.t==="x"){const b=D.bundles[c.id];if(!b||!b.pick||!c.picks.every(x=>tampil(D.products[x[0]]))||c.picks.reduce((a,x)=>a+x[3],0)!==+b.pick)return null;
+  const isi=c.picks.map(([p,w,z,n])=>`${D.products[p].name}${w?" "+w:""}${z?" "+z:""} ×${n}`).join(", ");
+  return {name:`Bundle: ${b.name} (${isi})`,price:+b.price,q:c.q||1,img:b.img,picks:c.picks.map(([pid,w,sz,n])=>({pid,w,sz,n:n*(c.q||1)})),i}}
+  if(c.t==="b"){const b=D.bundles[c.id];return b&&bundleTampil(b)&&{name:"Bundle: "+b.name,price:+b.price,q:c.q||1,img:b.img,bits:b.items||[],i}}const p=D.products[c.id];if(!tampil(p))return null;const k=c.k??-1,v=c.v??-1,t=k>=0?(p.tiers||[])[k]:null,vr=v>=0?(p.variants||[])[v]:null;if(k>=0&&!t)return null;
   const mx=c.mix||[],mv=mx.length?(p.variants||[]).find(x=>x.name===mx[0][0]):null;
   return {name:p.name+(vr?` — ${vr.name}`:"")+(c.s?` (${c.s})`:"")+(t?` · ${t.name||"Paket"} (${t.qty} pcs)`:"")+(t&&t.all?" [All Colour, warna campur]":"")+(mx.length?` [${mx.map(x=>x[0]+" "+x[1]).join(", ")} per paket]`:""),price:t?tierPrice(p,t):pr(p),q:c.q||1,img:(t&&t.all&&p.imgall)||(vr&&vr.img)||(mv&&mv.img)||p.img,pid:c.id,upc:t?+t.qty:1,colors:mx.length?Object.fromEntries(mx.map(x=>[x[0],x[1]*(c.q||1)])):vr?{[vr.name]:(c.q||1)*(t?+t.qty:1)}:{},i}}).filter(Boolean)}
 const promoTeks=r=>`Beli min. ${(+r.min).toLocaleString("id-ID")} pcs: ${r.type==="rp"?"potongan "+rp(r.val):"diskon "+r.val+"%"}`;
@@ -1931,7 +1939,7 @@ async function placeOrder(){
   const t=totals();if(!t.l.length||!ckOk())return;
   const pay=t.total+uc,addr=`${ck.addr.trim()}, Kec. ${ck.kec}, ${ck.kab}, ${ck.prov}`;
   const o={uid:(auth.currentUser&&auth.currentUser.uid)||"guest",name:ck.name.trim(),phone:ck.phone.trim(),email:user?user.email:"",address:addr,
-    items:t.l.map(x=>({name:x.q>1?`${x.name} ×${x.q}`:x.name,price:x.price*x.q-(x.off||0),pid:x.pid||"",upc:x.upc||1,q:x.q,bits:x.bits||[],colors:x.colors||{}})),total:t.total,uniqueCode:uc,payTotal:pay,
+    items:t.l.map(x=>({name:x.q>1?`${x.name} ×${x.q}`:x.name,price:x.price*x.q-(x.off||0),pid:x.pid||"",upc:x.upc||1,q:x.q,bits:x.bits||[],colors:x.colors||{},picks:x.picks||[]})),total:t.total,uniqueCode:uc,payTotal:pay,
     code:t.pm?t.pm.code:"",status:"baru",ts:Date.now()};
   const win=open("","_blank"); /* dibuka dulu agar tidak diblokir popup */
   let saved=true;
@@ -2100,6 +2108,24 @@ media(m){
 },
 addrow(k){const box=document.querySelector(`[data-list="${k}"] .rows`);if(box)box.insertAdjacentHTML("beforeend",k==="tiers"?tierRow():varRow())},
 rmrow(i,b){const r=b.closest(".rw");if(r)r.remove()},
+pilihb(i){
+  const b=D.bundles[i];if(!b)return;bp={id:i,n:{}};
+  const rows=poolB(b).map(p=>{
+    const ws=(p.variants||[]).length?p.variants.map(v=>v.name):[""],zs=(Array.isArray(p.sizes)?p.sizes:String(p.sizes||"").split(",")).map(x=>String(x).trim()).filter(Boolean);
+    return `<div style="margin-bottom:12px"><b>${esc(p.name)}</b>`+ws.flatMap(w=>(zs.length?zs:[""]).map(z=>{const st=w&&stokW(p,w)!==null?stokW(p,w):tracked(p)?+p.stock:null;
+      return `<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${esc([w,z].filter(Boolean).join(" · ")||"Jumlah")}${st===null?"":` <small class="mu">(stok ${st})</small>`}</span><input type="number" min="0" inputmode="numeric" placeholder="0" data-bk="${esc(JSON.stringify([p.id,w,z]))}" ${st===0?"disabled":""} style="width:80px"></label>`})).join("")+`</div>`}).join("");
+  $("#mb").innerHTML=`<b style="font-size:1.05rem">${esc(b.name)} · ${rp(b.price)}</b><span class="mu" id="bpt">Terpilih 0 / ${+b.pick} pcs</span><div style="max-height:55vh;overflow:auto;width:100%;text-align:left">${rows}</div><button class="btn fill" data-a="addx">Tambah ke keranjang</button><button class="chip" data-a="closem">Batal</button>`;
+  $("#md").classList.add("open");
+},
+addx(){
+  const b=D.bundles[bp.id];if(!b)return;
+  const picks=Object.entries(bp.n).filter(x=>x[1]>0).map(([k,n])=>[...JSON.parse(k),n]),tot=picks.reduce((a,x)=>a+x[3],0);
+  if(tot!==+b.pick)return toast(`Harus pas ${+b.pick} pcs, sekarang ${tot} pcs`);
+  for(const [pid,w] of picks){const p=D.products[pid],jml=f=>picks.reduce((a,x)=>a+(f(x)?x[3]:0),0);
+    if(tracked(p)&&pcsDiKeranjang(pid)+jml(x=>x[0]===pid)>+p.stock)return toast(`Stok ${p.name} tersisa ${+p.stock} pcs`);
+    const s=w?stokW(p,w):null;if(s!==null&&diKeranjangW(pid,w)+jml(x=>x[0]===pid&&x[1]===w)>s)return toast(`Stok ${p.name} ${w} tersisa ${s} pcs`)}
+  cart.push({t:"x",id:bp.id,picks,q:1});$("#md").classList.remove("open");renderCart();toast("Bundle ditambahkan");
+},
 addb(i){const ex=cart.find(c=>c.t==="b"&&c.id===i);if(ex)ex.q=(ex.q||1)+1;else cart.push({t:"b",id:i,q:1});renderCart();toast("Bundle ditambahkan")},
 rm(i){cart.splice(+i,1);renderCart()},
 inc(i){const c=cart[+i];if(c){c.q=Math.min(999,(c.q||1)+1);renderCart()}},
@@ -2125,7 +2151,8 @@ async cfm(id){
   const need={},moves={},needW={},movesW={};let cogs=0,legacy=true;
   const items=(o.items||[]).map(it=>{
     let c=0;
-    if(it.pid){legacy=false;const p=D.products[it.pid],n=Math.max(1,+it.upc||1)*Math.max(1,+it.q||1);if(p){need[it.pid]=(need[it.pid]||0)+n;c=pcost(it.pid)*n}}
+    if((it.picks||[]).length){legacy=false;it.picks.forEach(x=>{if(!D.products[x.pid])return;need[x.pid]=(need[x.pid]||0)+x.n;c+=pcost(x.pid)*x.n;if(x.w){const m=needW[x.pid]=needW[x.pid]||{};m[x.w]=(m[x.w]||0)+x.n}})}
+    else if(it.pid){legacy=false;const p=D.products[it.pid],n=Math.max(1,+it.upc||1)*Math.max(1,+it.q||1);if(p){need[it.pid]=(need[it.pid]||0)+n;c=pcost(it.pid)*n}}
     else if((it.bits||[]).length){legacy=false;it.bits.forEach(bp=>{const p=D.products[bp];if(p){need[bp]=(need[bp]||0)+(it.q||1);c+=pcost(bp)*(it.q||1)}})}
     for(const [w,n] of Object.entries(it.colors||{})){const m=needW[it.pid]=needW[it.pid]||{};m[w]=(m[w]||0)+n}
     cogs+=c;return {...it,cogs:c};
