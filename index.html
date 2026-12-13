@@ -1349,7 +1349,7 @@ function colorHTML(p){
   const t=pv.t>=0?(p.tiers||[])[pv.t]:null,n=mixSum();
   return `<div class="opt-blk vars"><b>Pilih warna (boleh campur): <span>${t?`${n} dari ${+t.qty} pcs per paket`:`${n} pcs, minimal ${minQ(p)} pcs`}</span></b>
   <button type="button" class="chip" data-a="pickv" data-i="-1"><i class="fa-regular fa-image"></i> Lihat foto utama</button>
-  <div class="mix">${vs.map((x,i)=>`<div class="mx">${img(x)}<em>${esc(x.name)}</em><div class="qty"><button type="button" data-a="mix" data-i="${i}:-1" aria-label="Kurangi ${esc(x.name)}"><i class="fa-solid fa-minus"></i></button><b>${(pv.mix||{})[i]||0}</b><button type="button" data-a="mix" data-i="${i}:1" aria-label="Tambah ${esc(x.name)}"><i class="fa-solid fa-plus"></i></button></div></div>`).join("")}</div></div>`;
+  <div class="mix">${vs.map((x,i)=>`<div class="mx"><span data-a="lihat" data-i="${i}" style="cursor:pointer;display:contents">${img(x)}<em>${esc(x.name)}</em></span><div class="qty"><button type="button" data-a="mix" data-i="${i}:-1" aria-label="Kurangi ${esc(x.name)}"><i class="fa-solid fa-minus"></i></button><b>${(pv.mix||{})[i]||0}</b><button type="button" data-a="mix" data-i="${i}:1" aria-label="Tambah ${esc(x.name)}"><i class="fa-solid fa-plus"></i></button></div></div>`).join("")}</div></div>`;
 }
 const minPcs=p=>Math.min(...opts(p).map(perPcs));
 function vidHTML(v){
@@ -1559,9 +1559,9 @@ function vProd(id){
       <div class="gal-main img ${pv.m==="video"?"isvid":""}" id="gmain" ${pv.m==="video"?"":`data-im="${esc(key)}"`}>
         ${d?`<span class="tag">-${d}%</span>`:""}${pv.m==="video"?vidHTML(p.video):""}
       </div>
-      ${p.video?`<div class="gth">
+      ${p.video||vs.length?`<div class="gth">
         <button type="button" class="th img ${pv.m==="main"?"on":""}" data-a="media" data-i="main" data-im="${esc(p.img)}" aria-label="Foto"><i class="fa-regular fa-image"></i></button>
-        <button type="button" class="th vd ${pv.m==="video"?"on":""}" data-a="media" data-i="video" aria-label="Video"><i class="fa-solid fa-circle-play"></i></button>
+        ${p.video?`<button type="button" class="th vd ${pv.m==="video"?"on":""}" data-a="media" data-i="video" aria-label="Video"><i class="fa-solid fa-circle-play"></i></button>`:""}
       </div>`:""}
     </div>
     <div class="det-info">
@@ -2070,6 +2070,11 @@ pickv(i){
   pv.m="main";document.querySelectorAll(".gth .th").forEach(b=>b.classList.toggle("on",b.dataset.i==="main"));
   showImg((v&&v.img)||p.img);
 },
+lihat(i){
+  const p=D.products[pv.id];if(!p)return;pv.m="main";
+  document.querySelectorAll(".gth .th").forEach(b=>b.classList.remove("on"));
+  showImg(((p.variants||[])[+i]||{}).img||p.img);
+},
 pickt(k){
   const p=D.products[pv.id];if(!p)return;pv.t=+k;pv.mix={};pv.v=-1;$("#cblk").innerHTML=colorHTML(p);hydrate();const os=opts(p),o=os.find(x=>x.k===pv.t);if(!o)return;
   document.querySelectorAll(".tier").forEach(b=>b.classList.toggle("on",+b.dataset.i===pv.t));
@@ -2079,7 +2084,7 @@ media(m){
   const p=D.products[pv.id],g=$("#gmain");if(!p||!g)return;pv.m=m;
   document.querySelectorAll(".gth .th").forEach(b=>b.classList.toggle("on",b.dataset.i===m));
   if(m==="video"){g.classList.add("isvid");g.querySelectorAll("img,video,iframe").forEach(x=>x.remove());g.insertAdjacentHTML("beforeend",vidHTML(p.video))}
-  else{const vr=pv.v>=0?(p.variants||[])[pv.v]:null;showImg((vr&&vr.img)||p.img)}
+  else{pv.v=-1;document.querySelectorAll(".vsw").forEach(b=>b.classList.toggle("on",b.dataset.i==="-1"));const nm=$("#vname");if(nm)nm.textContent="pilih salah satu";showImg(p.img)}
 },
 addrow(k){const box=document.querySelector(`[data-list="${k}"] .rows`);if(box)box.insertAdjacentHTML("beforeend",k==="tiers"?tierRow():varRow())},
 rmrow(i,b){const r=b.closest(".rw");if(r)r.remove()},
