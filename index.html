@@ -1262,7 +1262,7 @@ i[data-ic] img{width:100%;height:100%;object-fit:contain;display:block}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,updateDoc,getDoc,writeBatch,increment} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,updateDoc,getDoc,writeBatch,increment,FieldPath} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const app=initializeApp({apiKey:"AIzaSyCBZj2f6w9-f6NX3nn5EieCsbsqjssELk4",authDomain:"fm-for-me.firebaseapp.com",databaseURL:"https://fm-for-me-default-rtdb.firebaseio.com",projectId:"fm-for-me",storageBucket:"fm-for-me.firebasestorage.app",messagingSenderId:"60625178381",appId:"1:60625178381:web:a1eee49da392c07084aa44"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -1343,15 +1343,18 @@ const mixSum=()=>Object.values(pv.mix||{}).reduce((a,n)=>a+n,0);
 const satuanDiKeranjang=id=>cart.reduce((n,c)=>n+(c.t==="p"&&c.id===id&&(c.k??-1)<0?c.q||1:0),0);
 const pcsDiKeranjang=id=>cart.reduce((n,c)=>n+(c.t==="p"&&c.id===id?(c.q||1)*((c.k??-1)>=0?+((D.products[id].tiers||[])[c.k]||{}).qty||1:1):0),0);
 const kurangMin=()=>[...new Set(cart.filter(c=>c.t==="p"&&(c.k??-1)<0).map(c=>c.id))].map(id=>{const x=D.products[id];if(!x)return"";const k=minQ(x)-satuanDiKeranjang(id);return k>0?`${x.name}: minimal ${minQ(x)} pcs, tambah ${k} pcs lagi`:""}).filter(Boolean);
+const stokW=(p,w)=>Object.hasOwn(p.vstock||{},w)?Math.max(0,+p.vstock[w]):null;
+const diKeranjangW=(id,w)=>cart.reduce((n,c)=>{if(c.t!=="p"||c.id!==id)return n;const p=D.products[id],k=c.k??-1,q=c.q||1;if(c.mix)return n+q*c.mix.reduce((a,x)=>a+(x[0]===w?x[1]:0),0);const v=(p.variants||[])[c.v];return n+(v&&v.name===w?q*(k>=0?+((p.tiers||[])[k]||{}).qty||1:1):0)},0);
+const sisaTeks=(p,w)=>{const s=stokW(p,w);return s===null?"":`<small style="display:block;font-weight:500;color:var(--mut)">${s?"Stok "+s:"Habis"}</small>`};
 function colorHTML(p){
   const vs=p.variants||[];if(!vs.length)return"";
   const img=v=>`<span class="img" data-im="${esc(v.img||"")}"></span>`;
   if(campur(p))return `<div class="opt-blk vars"><b>All Colour: warna dicampur otomatis</b><small class="mu" style="display:block">Isi paket berupa campuran warna dari toko, tidak bisa dipilih. Warna tersedia: ${vs.map(x=>esc(x.name)).join(", ")}.</small></div>`;
-  if(!needMix(p)){const v=vs[pv.v];return `<div class="opt-blk vars"><b>Warna: <span id="vname">${v?esc(v.name):"pilih salah satu"}</span></b><div class="vsws"><button type="button" class="vsw ${pv.v<0?"on":""}" data-a="pickv" data-i="-1"><span class="img" data-im="${esc(p.img||"")}"></span><em>Utama</em></button>${p.imgall?`<button type="button" class="vsw" data-a="media" data-i="all"><span class="img" data-im="${esc(p.imgall)}"></span><em>All Colour</em></button>`:""}${vs.map((x,i)=>`<button type="button" class="vsw ${pv.v===i?"on":""}" data-a="pickv" data-i="${i}">${img(x)}<em>${esc(x.name)}</em></button>`).join("")}</div></div>`}
+  if(!needMix(p)){const v=vs[pv.v];return `<div class="opt-blk vars"><b>Warna: <span id="vname">${v?esc(v.name):"pilih salah satu"}</span></b><div class="vsws"><button type="button" class="vsw ${pv.v<0?"on":""}" data-a="pickv" data-i="-1"><span class="img" data-im="${esc(p.img||"")}"></span><em>Utama</em></button>${p.imgall?`<button type="button" class="vsw" data-a="media" data-i="all"><span class="img" data-im="${esc(p.imgall)}"></span><em>All Colour</em></button>`:""}${vs.map((x,i)=>`<button type="button" class="vsw ${pv.v===i?"on":""}" data-a="pickv" data-i="${i}">${img(x)}<em>${esc(x.name)}${sisaTeks(p,x.name)}</em></button>`).join("")}</div></div>`}
   const t=pv.t>=0?(p.tiers||[])[pv.t]:null,n=mixSum();
   return `<div class="opt-blk vars"><b>Pilih warna (boleh campur): <span>${t?`${n} dari ${+t.qty} pcs per paket`:`${n} pcs, minimal ${minQ(p)} pcs`}</span></b>
   <button type="button" class="chip" data-a="pickv" data-i="-1"><i class="fa-regular fa-image"></i> Lihat foto utama</button>${p.imgall?`<button type="button" class="chip" data-a="media" data-i="all"><i class="fa-solid fa-palette"></i> All Colour</button>`:""}
-  <div class="mix">${vs.map((x,i)=>`<div class="mx"><span data-a="lihat" data-i="${i}" style="cursor:pointer;display:contents">${img(x)}<em>${esc(x.name)}</em></span><div class="qty"><button type="button" data-a="mix" data-i="${i}:-1" aria-label="Kurangi ${esc(x.name)}"><i class="fa-solid fa-minus"></i></button><b>${(pv.mix||{})[i]||0}</b><button type="button" data-a="mix" data-i="${i}:1" aria-label="Tambah ${esc(x.name)}"><i class="fa-solid fa-plus"></i></button></div></div>`).join("")}</div></div>`;
+  <div class="mix">${vs.map((x,i)=>`<div class="mx"><span data-a="lihat" data-i="${i}" style="cursor:pointer;display:contents">${img(x)}<em>${esc(x.name)}${sisaTeks(p,x.name)}</em></span><div class="qty"><button type="button" data-a="mix" data-i="${i}:-1" aria-label="Kurangi ${esc(x.name)}"><i class="fa-solid fa-minus"></i></button><b>${(pv.mix||{})[i]||0}</b><button type="button" data-a="mix" data-i="${i}:1" aria-label="Tambah ${esc(x.name)}"><i class="fa-solid fa-plus"></i></button></div></div>`).join("")}</div></div>`;
 }
 const minPcs=p=>Math.min(...opts(p).map(perPcs));
 function vidHTML(v){
@@ -1598,7 +1601,7 @@ function vAdmin(){
 }
 
 const tierRow=(x={})=>`<div class="rw"><input data-f="name" placeholder="Nama paket (mis. Paket 1)" value="${esc(x.name||"")}"><input data-f="qty" type="number" min="1" inputmode="numeric" placeholder="Isi (pcs)" value="${esc(x.qty||"")}"><input data-f="price" type="number" min="0" inputmode="numeric" placeholder="Harga paket (Rp)" value="${esc(x.price||"")}"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button><label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:.8rem"><input type="checkbox" data-f="all" style="width:auto" ${x.all?"checked":""}> All Colour: warna dicampur otomatis, pembeli tidak memilih</label></div>`;
-const varRow=(x={})=>`<div class="rw vr"><input data-f="name" placeholder="Warna (mis. Pink)" value="${esc(x.name||"")}"><input data-f="img" placeholder="Foto warna (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
+const varRow=(x={})=>`<div class="rw vr"><input data-f="name" placeholder="Warna (mis. Pink)" value="${esc(x.name||"")}"><input data-f="img" placeholder="Foto warna (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button><input data-f="stock" type="number" min="0" inputmode="numeric" placeholder="Stok warna ini (pcs), kosong = tidak dilacak" value="${esc(x.stock??"")}" style="grid-column:1/-1"></div>`;
 function fld([k,l,t],v){
   const n=`name="${k}"`;
   if(t==="tiers")return `<div class="lst" data-list="tiers"><b class="lt">${l}</b><small class="hint">Contoh: Paket 1 = 5 pcs, Paket 2 = 10 pcs. Isi harga total untuk satu paket.</small><div class="rows">${(v||[]).map(tierRow).join("")}</div><button type="button" class="chip" data-a="addrow" data-i="tiers"><i class="fa-solid fa-plus"></i> Tambah paket</button></div>`;
@@ -1627,6 +1630,7 @@ function adminForm(){
   if(t==="orders"||t==="testimonials"||t==="admins"){el.innerHTML="";return}
   let v=t==="settings"?D.settings:(adm.edit?D[t][adm.edit]:{})||{};
   if(t==="products"&&adm.edit)v={...v,cost:(D.costs[adm.edit]||{}).cost};
+  if(t==="products"&&v.variants)v={...v,variants:v.variants.map(x=>({...x,stock:(v.vstock||{})[x.name]??""}))};
   el.innerHTML=`<form class="f" id="fm">
     <b>${adm.edit?"Edit":"Tambah"} ${S[t].t}</b>
     ${S[t].f.map(f=>fld(f,v[f[0]])).join("")}
@@ -1830,7 +1834,7 @@ addEventListener("hashchange",()=>{scrollTo(0,0);paint()});
 /* ---- Keranjang & checkout ---- */
 function lines(){return cart.map((c,i)=>{if(c.t==="b"){const b=D.bundles[c.id];return b&&bundleTampil(b)&&{name:"Bundle: "+b.name,price:+b.price,q:c.q||1,img:b.img,bits:b.items||[],i}}const p=D.products[c.id];if(!tampil(p))return null;const k=c.k??-1,v=c.v??-1,t=k>=0?(p.tiers||[])[k]:null,vr=v>=0?(p.variants||[])[v]:null;if(k>=0&&!t)return null;
   const mx=c.mix||[],mv=mx.length?(p.variants||[]).find(x=>x.name===mx[0][0]):null;
-  return {name:p.name+(vr?` — ${vr.name}`:"")+(c.s?` (${c.s})`:"")+(t?` · ${t.name||"Paket"} (${t.qty} pcs)`:"")+(t&&t.all?" [All Colour, warna campur]":"")+(mx.length?` [${mx.map(x=>x[0]+" "+x[1]).join(", ")} per paket]`:""),price:t?tierPrice(p,t):pr(p),q:c.q||1,img:(t&&t.all&&p.imgall)||(vr&&vr.img)||(mv&&mv.img)||p.img,pid:c.id,upc:t?+t.qty:1,i}}).filter(Boolean)}
+  return {name:p.name+(vr?` — ${vr.name}`:"")+(c.s?` (${c.s})`:"")+(t?` · ${t.name||"Paket"} (${t.qty} pcs)`:"")+(t&&t.all?" [All Colour, warna campur]":"")+(mx.length?` [${mx.map(x=>x[0]+" "+x[1]).join(", ")} per paket]`:""),price:t?tierPrice(p,t):pr(p),q:c.q||1,img:(t&&t.all&&p.imgall)||(vr&&vr.img)||(mv&&mv.img)||p.img,pid:c.id,upc:t?+t.qty:1,colors:mx.length?Object.fromEntries(mx.map(x=>[x[0],x[1]*(c.q||1)])):vr?{[vr.name]:(c.q||1)*(t?+t.qty:1)}:{},i}}).filter(Boolean)}
 const promoTeks=r=>`Beli min. ${(+r.min).toLocaleString("id-ID")} pcs: ${r.type==="rp"?"potongan "+rp(r.val):"diskon "+r.val+"%"}`;
 const aturan=id=>[...((D.products[id]||{}).promo||[]),...L("discounts").filter(d=>d.on!==false&&d.type&&(d.target===id||d.target==="all")&&+d.min>0&&+d.val>0).map(d=>({min:+d.min,type:d.type,val:+d.val}))];
 function promoProduk(l){
@@ -1927,7 +1931,7 @@ async function placeOrder(){
   const t=totals();if(!t.l.length||!ckOk())return;
   const pay=t.total+uc,addr=`${ck.addr.trim()}, Kec. ${ck.kec}, ${ck.kab}, ${ck.prov}`;
   const o={uid:(auth.currentUser&&auth.currentUser.uid)||"guest",name:ck.name.trim(),phone:ck.phone.trim(),email:user?user.email:"",address:addr,
-    items:t.l.map(x=>({name:x.q>1?`${x.name} ×${x.q}`:x.name,price:x.price*x.q-(x.off||0),pid:x.pid||"",upc:x.upc||1,q:x.q,bits:x.bits||[]})),total:t.total,uniqueCode:uc,payTotal:pay,
+    items:t.l.map(x=>({name:x.q>1?`${x.name} ×${x.q}`:x.name,price:x.price*x.q-(x.off||0),pid:x.pid||"",upc:x.upc||1,q:x.q,bits:x.bits||[],colors:x.colors||{}})),total:t.total,uniqueCode:uc,payTotal:pay,
     code:t.pm?t.pm.code:"",status:"baru",ts:Date.now()};
   const win=open("","_blank"); /* dibuka dulu agar tidak diblokir popup */
   let saved=true;
@@ -2040,11 +2044,12 @@ add(i){
   const onDetail=(location.hash.slice(1)||"").split("/")[0]==="p",vs=p.variants||[],ts=p.tiers||[];
   if(!onDetail&&(ts.length||(vs.length))){location.hash="#p/"+i;toast("Pilih warna / paket dulu");return}
   const min=minQ(p),perlu=n=>{if(tracked(p)&&pcsDiKeranjang(i)+n>+p.stock){toast("Stok tidak cukup, tersisa "+p.stock+" pcs");return true}return false};
+  const kurangW=(w,n)=>{const s=stokW(p,w);if(s!==null&&diKeranjangW(i,w)+n>s){toast("Stok "+w+" tidak cukup, tersisa "+s+" pcs");return true}return false};
   if(onDetail&&needMix(p)){
     const sz=($("#sz")||{}).value||"",n=mixSum(),t=pv.t>=0?ts[pv.t]:null,pilih=vs.map((v,j)=>[v.name,(pv.mix||{})[j]||0,j]).filter(x=>x[1]>0);
     if(t&&n!==+t.qty)return toast("Pilih tepat "+t.qty+" pcs warna, baru "+n);
     if(!t&&(!n||satuanDiKeranjang(i)+n<min))return toast("Minimal beli "+min+" pcs");
-    if(perlu(n))return;
+    if(perlu(n)||pilih.some(x=>kurangW(x[0],x[1])))return;
     if(t){
       const mix=pilih.map(x=>[x[0],x[1]]),key=JSON.stringify(mix),ex=cart.find(c=>c.t==="p"&&c.id===i&&c.s===sz&&c.k===pv.t&&JSON.stringify(c.mix)===key);
       if(ex)ex.q=(ex.q||1)+1;else cart.push({t:"p",id:i,s:sz,v:-1,k:pv.t,q:1,mix});
@@ -2056,13 +2061,15 @@ add(i){
   const sz=($("#sz")||{}).value||(p.sizes||"").split(",")[0].trim(),k=ts.length?pv.t:-1,v=vs.length&&!acak?pv.v:-1;
   const ex=cart.find(c=>c.t==="p"&&c.id===i&&c.s===sz&&(c.v??-1)===v&&(c.k??-1)===k);
   const add=k<0?Math.max(1,min-satuanDiKeranjang(i)):1;
-  if(perlu(add*(k<0?1:+ts[k].qty)))return;
+  if(perlu(add*(k<0?1:+ts[k].qty))||(v>=0&&kurangW(vs[v].name,add*(k<0?1:+ts[k].qty))))return;
   if(ex)ex.q=(ex.q||1)+add;else cart.push({t:"p",id:i,s:sz,v,k,q:add});
   renderCart();toast("Ditambahkan ke keranjang");
 },
 mix(a){
   const p=D.products[pv.id];if(!p)return;const [i,d]=a.split(":").map(Number),t=pv.t>=0?(p.tiers||[])[pv.t]:null;
   if(d>0&&t&&mixSum()>=+t.qty)return toast("Paket ini isinya "+t.qty+" pcs");
+  const w=(p.variants[i]||{}).name,sw=stokW(p,w);
+  if(d>0&&sw!==null&&diKeranjangW(pv.id,w)+((pv.mix||{})[i]||0)+d>sw)return toast("Stok "+w+" tersisa "+sw+" pcs");
   pv.mix=pv.mix||{};pv.mix[i]=Math.max(0,(pv.mix[i]||0)+d);
   $("#cblk").innerHTML=colorHTML(p);hydrate();
   if(d>0)showImg((p.variants[i]||{}).img||p.img);
@@ -2115,11 +2122,12 @@ async shareC(){
 },
 async cfm(id){
   const o=D.orders[id];if(!o||o.confirmed)return;
-  const need={},moves={};let cogs=0,legacy=true;
+  const need={},moves={},needW={},movesW={};let cogs=0,legacy=true;
   const items=(o.items||[]).map(it=>{
     let c=0;
     if(it.pid){legacy=false;const p=D.products[it.pid],n=Math.max(1,+it.upc||1)*Math.max(1,+it.q||1);if(p){need[it.pid]=(need[it.pid]||0)+n;c=pcost(it.pid)*n}}
     else if((it.bits||[]).length){legacy=false;it.bits.forEach(bp=>{const p=D.products[bp];if(p){need[bp]=(need[bp]||0)+(it.q||1);c+=pcost(bp)*(it.q||1)}})}
+    for(const [w,n] of Object.entries(it.colors||{})){const m=needW[it.pid]=needW[it.pid]||{};m[w]=(m[w]||0)+n}
     cogs+=c;return {...it,cogs:c};
   });
   const short=Object.entries(need).filter(([pid,n])=>tracked(D.products[pid])&&+D.products[pid].stock<n).map(([pid])=>D.products[pid].name);
@@ -2128,11 +2136,14 @@ async cfm(id){
   if(short.length)msg+="\n\nPERHATIAN stok kurang: "+short.join(", ")+".";
   const nc=Object.keys(need).filter(pid=>!pcost(pid)).map(pid=>D.products[pid].name);
   if(nc.length)msg+="\n\nHarga modal belum diisi: "+nc.join(", ")+" (laba dihitung tanpa modal).";
+  const shortW=Object.entries(needW).flatMap(([pid,m])=>{const p=D.products[pid];return p?Object.entries(m).filter(([w,n])=>Object.hasOwn(p.vstock||{},w)&&p.vstock[w]<n).map(([w])=>p.name+" "+w):[]});
+  if(shortW.length)msg+="\n\nPERHATIAN stok warna kurang: "+shortW.join(", ")+".";
   if(!confirm(msg))return;
   const b=writeBatch(db);
+  for(const [pid,m] of Object.entries(needW))for(const [w,n] of Object.entries(m))if(Object.hasOwn((D.products[pid]||{}).vstock||{},w)){(movesW[pid]=movesW[pid]||{})[w]=n;b.update(doc(db,"products",pid),new FieldPath("vstock",w),increment(-n))}
   for(const [pid,n] of Object.entries(need))if(tracked(D.products[pid])){moves[pid]=n;b.update(doc(db,"products",pid),{stock:increment(-n)})}
   const now=Date.now();
-  b.update(doc(db,"orders",id),{status:"terjual",confirmed:true,confirmedAt:now,items,cogs,profit:(+o.total||0)-cogs,stockMoves:moves});
+  b.update(doc(db,"orders",id),{status:"terjual",confirmed:true,confirmedAt:now,items,cogs,profit:(+o.total||0)-cogs,stockMoves:moves,colorMoves:movesW});
   b.set(doc(db,"ledger","order_"+id),{type:"in",cat:"penjualan",label:"Pesanan online",amount:+o.total||0,cogs,date:now,note:"Pesanan "+(o.name||""),orderId:id,ts:now});
   try{await b.commit();toast("Pesanan terkonfirmasi terjual")}catch(e){toast("Gagal: "+e.code)}
 },
@@ -2154,7 +2165,8 @@ async ucfm(id){
   if(!confirm("Batalkan konfirmasi? Stok dikembalikan dan catatan penjualan dihapus."))return;
   const b=writeBatch(db);
   for(const [pid,n] of Object.entries(o.stockMoves||{}))if(D.products[pid])b.update(doc(db,"products",pid),{stock:increment(+n)});
-  b.update(doc(db,"orders",id),{status:"baru",confirmed:false,confirmedAt:null,cogs:0,profit:0,stockMoves:{}});
+  for(const [pid,m] of Object.entries(o.colorMoves||{}))if(D.products[pid])for(const [w,n] of Object.entries(m))b.update(doc(db,"products",pid),new FieldPath("vstock",w),increment(+n));
+  b.update(doc(db,"orders",id),{status:"baru",confirmed:false,confirmedAt:null,cogs:0,profit:0,stockMoves:{},colorMoves:{}});
   b.delete(doc(db,"ledger","order_"+id));
   try{await b.commit();toast("Konfirmasi dibatalkan")}catch(e){toast("Gagal: "+e.code)}
 },
@@ -2286,12 +2298,13 @@ document.addEventListener("submit",async e=>{
     const t=adm.tab,o={};let costVal=0;
     for(const [k,,ty] of S[t].f){
       if(ty==="tiers"){o[k]=[...f.querySelectorAll('[data-list="tiers"] .rw')].map((r,i)=>({name:r.querySelector('[data-f="name"]').value.trim()||"Paket "+(i+1),qty:Math.round(+r.querySelector('[data-f="qty"]').value)||0,price:Math.round(+r.querySelector('[data-f="price"]').value)||0,all:r.querySelector('[data-f="all"]').checked})).filter(x=>x.qty>0&&x.price>0);continue}
-      if(ty==="variants"){o[k]=[...f.querySelectorAll('[data-list="variants"] .rw')].map(r=>({name:r.querySelector('[data-f="name"]').value.trim(),img:r.querySelector('[data-f="img"]').value.trim()})).filter(x=>x.name);continue}
+      if(ty==="variants"){o.vstock=Object.fromEntries([...f.querySelectorAll('[data-list="variants"] .rw')].map(r=>[r.querySelector('[data-f="name"]').value.trim(),r.querySelector('[data-f="stock"]').value]).filter(x=>x[0]&&x[1]!=="").map(x=>[x[0],Math.max(0,Math.round(+x[1])||0)]));o[k]=[...f.querySelectorAll('[data-list="variants"] .rw')].map(r=>({name:r.querySelector('[data-f="name"]').value.trim(),img:r.querySelector('[data-f="img"]').value.trim()})).filter(x=>x.name);continue}
       const el=f.elements[k];
       if(ty==="cost"){costVal=Math.max(0,Math.round(+el.value)||0);continue}
       if(ty==="numopt"){o[k]=el.value===""?null:Math.max(0,Math.round(+el.value));continue}
       o[k]=ty==="number"?+el.value:ty.startsWith("chk")?el.checked:ty.startsWith("multi")?[...el.selectedOptions].map(x=>x.value):el.value.trim();
     }
+    if(t==="products"&&(o.variants||[]).length&&o.variants.every(x=>Object.hasOwn(o.vstock,x.name)))o.stock=Object.values(o.vstock).reduce((a,n)=>a+n,0);
     try{
       const ref=t==="settings"?doc(db,"settings","main"):adm.edit?doc(db,t,adm.edit):doc(collection(db,t));
       const old=t==="products"&&o.stock!=null?+((adm.edit&&D.products[adm.edit])||{}).stock||0:null;
