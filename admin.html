@@ -1362,7 +1362,7 @@ header nav,header .ib,header .chat-adm,#lokasi,#cta,.ft,.drawer{display:none!imp
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,updateDoc,getDoc,writeBatch,increment} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,updateDoc,getDoc,writeBatch,increment,FieldPath} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const app=initializeApp({apiKey:"AIzaSyCBZj2f6w9-f6NX3nn5EieCsbsqjssELk4",authDomain:"fm-for-me.firebaseapp.com",databaseURL:"https://fm-for-me-default-rtdb.firebaseio.com",projectId:"fm-for-me",storageBucket:"fm-for-me.firebasestorage.app",messagingSenderId:"60625178381",appId:"1:60625178381:web:a1eee49da392c07084aa44"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -1707,7 +1707,7 @@ function vAdmin(){
 }
 
 const tierRow=(x={})=>`<div class="rw"><input data-f="name" placeholder="Nama paket (mis. Paket 1)" value="${esc(x.name||"")}"><input data-f="qty" type="number" min="1" inputmode="numeric" placeholder="Isi (pcs)" value="${esc(x.qty||"")}"><input data-f="price" type="number" min="0" inputmode="numeric" placeholder="Harga paket (Rp)" value="${esc(x.price||"")}"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button><label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:.8rem"><input type="checkbox" data-f="all" style="width:auto" ${x.all?"checked":""}> All Colour: warna dicampur otomatis, pembeli tidak memilih</label></div>`;
-const varRow=(x={})=>`<div class="rw vr"><input data-f="name" placeholder="Warna (mis. Pink)" value="${esc(x.name||"")}"><input data-f="img" placeholder="Foto warna (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
+const varRow=(x={})=>`<div class="rw vr"><input data-f="name" placeholder="Warna (mis. Pink)" value="${esc(x.name||"")}"><input data-f="img" placeholder="Foto warna (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button><input data-f="stock" type="number" min="0" inputmode="numeric" placeholder="Stok warna ini (pcs), kosong = tidak dilacak" value="${esc(x.stock??"")}" style="grid-column:1/-1"></div>`;
 const promoRow=(x={})=>`<div class="rw pr3"><label>Beli minimal (pcs)<input data-f="min" type="number" min="1" inputmode="numeric" placeholder="2000" value="${esc(x.min||"")}"></label><label>Jenis<select data-f="type"><option value="pct">Diskon %</option><option value="rp" ${x.type==="rp"?"selected":""}>Potongan Rp</option></select></label><label>Nilai<input data-f="val" type="number" min="1" inputmode="numeric" placeholder="20" value="${esc(x.val||"")}"></label><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
 const whyRow=(x={})=>`<div class="rw wr"><input data-f="t" placeholder="Judul (mis. Ready Stock)" value="${esc(x.t||"")}"><input data-f="d" placeholder="Keterangan singkat" value="${esc(x.d||"")}"><input data-f="img" placeholder="Foto (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
 const bestRow=(x={})=>`<div class="rw br"><input data-f="t" placeholder="Nama produk" value="${esc(x.t||"")}"><input data-f="d" placeholder="Harga / keterangan (opsional)" value="${esc(x.d||"")}"><input data-f="tag" placeholder="Label (mis. Best Seller)" value="${esc(x.tag||"")}"><input data-f="img" placeholder="Foto (upload / URL)" value="${esc(x.img||"")}"><input type="file" accept="image/*" data-up="1"><button type="button" class="rx" data-a="rmrow" aria-label="Hapus"><i class="fa-solid fa-xmark"></i></button></div>`;
@@ -1749,6 +1749,7 @@ function adminForm(){
   if(t!=="settings"&&!adm.edit&&!adm.add){el.innerHTML=`<button type="button" class="addbtn" data-a="qadd" data-i="${t}"><i class="fa-solid fa-plus"></i> Tambah ${S[t].t}</button><label class="srch"><input id="lq" class="q" placeholder="Cari ${S[t].t.toLowerCase()}..." value="${esc(adm.lq||"")}"></label>`;return}
   let v=t==="settings"?D.settings:(adm.edit?D[t][adm.edit]:{})||{};
   if(t==="products"&&adm.edit)v={...v,cost:(D.costs[adm.edit]||{}).cost};
+  if(t==="products"&&v.variants)v={...v,variants:v.variants.map(x=>({...x,stock:(v.vstock||{})[x.name]??""}))};
   el.innerHTML=`<form class="f" id="fm">
     <b>${adm.edit?"Edit":"Tambah"} ${S[t].t}</b>
     ${formFields(t,v)}
@@ -2379,11 +2380,12 @@ async shareC(){
 },
 async cfm(id){
   const o=D.orders[id];if(!o||o.confirmed)return;
-  const need={},moves={};let cogs=0,legacy=true;
+  const need={},moves={},needW={},movesW={};let cogs=0,legacy=true;
   const items=(o.items||[]).map(it=>{
     let c=0;
     if(it.pid){legacy=false;const p=D.products[it.pid],n=Math.max(1,+it.upc||1)*Math.max(1,+it.q||1);if(p){need[it.pid]=(need[it.pid]||0)+n;c=pcost(it.pid)*n}}
     else if((it.bits||[]).length){legacy=false;it.bits.forEach(bp=>{const p=D.products[bp];if(p){need[bp]=(need[bp]||0)+(it.q||1);c+=pcost(bp)*(it.q||1)}})}
+    for(const [w,n] of Object.entries(it.colors||{})){const m=needW[it.pid]=needW[it.pid]||{};m[w]=(m[w]||0)+n}
     cogs+=c;return {...it,cogs:c};
   });
   const short=Object.entries(need).filter(([pid,n])=>tracked(D.products[pid])&&+D.products[pid].stock<n).map(([pid])=>D.products[pid].name);
@@ -2392,11 +2394,14 @@ async cfm(id){
   if(short.length)msg+="\n\nPERHATIAN stok kurang: "+short.join(", ")+".";
   const nc=Object.keys(need).filter(pid=>!pcost(pid)).map(pid=>D.products[pid].name);
   if(nc.length)msg+="\n\nHarga modal belum diisi: "+nc.join(", ")+" (laba dihitung tanpa modal).";
+  const shortW=Object.entries(needW).flatMap(([pid,m])=>{const p=D.products[pid];return p?Object.entries(m).filter(([w,n])=>Object.hasOwn(p.vstock||{},w)&&p.vstock[w]<n).map(([w])=>p.name+" "+w):[]});
+  if(shortW.length)msg+="\n\nPERHATIAN stok warna kurang: "+shortW.join(", ")+".";
   if(!confirm(msg))return;
   const b=writeBatch(db);
+  for(const [pid,m] of Object.entries(needW))for(const [w,n] of Object.entries(m))if(Object.hasOwn((D.products[pid]||{}).vstock||{},w)){(movesW[pid]=movesW[pid]||{})[w]=n;b.update(doc(db,"products",pid),new FieldPath("vstock",w),increment(-n))}
   for(const [pid,n] of Object.entries(need))if(tracked(D.products[pid])){moves[pid]=n;b.update(doc(db,"products",pid),{stock:increment(-n)})}
   const now=Date.now();
-  b.update(doc(db,"orders",id),{status:"terjual",confirmed:true,confirmedAt:now,items,cogs,profit:(+o.total||0)-cogs,stockMoves:moves});
+  b.update(doc(db,"orders",id),{status:"terjual",confirmed:true,confirmedAt:now,items,cogs,profit:(+o.total||0)-cogs,stockMoves:moves,colorMoves:movesW});
   b.set(doc(db,"ledger","order_"+id),{type:"in",cat:"penjualan",label:"Pesanan online",amount:+o.total||0,cogs,date:now,note:"Pesanan "+(o.name||""),orderId:id,ts:now});
   try{await b.commit();toast("Pesanan terkonfirmasi terjual")}catch(e){toast("Gagal: "+e.code)}
 },
@@ -2418,7 +2423,8 @@ async ucfm(id){
   if(!confirm("Batalkan konfirmasi? Stok dikembalikan dan catatan penjualan dihapus."))return;
   const b=writeBatch(db);
   for(const [pid,n] of Object.entries(o.stockMoves||{}))if(D.products[pid])b.update(doc(db,"products",pid),{stock:increment(+n)});
-  b.update(doc(db,"orders",id),{status:"baru",confirmed:false,confirmedAt:null,cogs:0,profit:0,stockMoves:{}});
+  for(const [pid,m] of Object.entries(o.colorMoves||{}))if(D.products[pid])for(const [w,n] of Object.entries(m))b.update(doc(db,"products",pid),new FieldPath("vstock",w),increment(+n));
+  b.update(doc(db,"orders",id),{status:"baru",confirmed:false,confirmedAt:null,cogs:0,profit:0,stockMoves:{},colorMoves:{}});
   b.delete(doc(db,"ledger","order_"+id));
   try{await b.commit();toast("Konfirmasi dibatalkan")}catch(e){toast("Gagal: "+e.code)}
 },
@@ -2559,7 +2565,7 @@ document.addEventListener("submit",async e=>{
     const t=adm.tab,o={};let costVal=0;
     for(const [k,,ty] of S[t].f){
       if(ty==="tiers"){o[k]=[...f.querySelectorAll('[data-list="tiers"] .rw')].map((r,i)=>({name:r.querySelector('[data-f="name"]').value.trim()||"Paket "+(i+1),qty:Math.round(+r.querySelector('[data-f="qty"]').value)||0,price:Math.round(+r.querySelector('[data-f="price"]').value)||0,all:r.querySelector('[data-f="all"]').checked})).filter(x=>x.qty>0&&x.price>0);continue}
-      if(ty==="variants"){o[k]=[...f.querySelectorAll('[data-list="variants"] .rw')].map(r=>({name:r.querySelector('[data-f="name"]').value.trim(),img:r.querySelector('[data-f="img"]').value.trim()})).filter(x=>x.name);continue}
+      if(ty==="variants"){o.vstock=Object.fromEntries([...f.querySelectorAll('[data-list="variants"] .rw')].map(r=>[r.querySelector('[data-f="name"]').value.trim(),r.querySelector('[data-f="stock"]').value]).filter(x=>x[0]&&x[1]!=="").map(x=>[x[0],Math.max(0,Math.round(+x[1])||0)]));o[k]=[...f.querySelectorAll('[data-list="variants"] .rw')].map(r=>({name:r.querySelector('[data-f="name"]').value.trim(),img:r.querySelector('[data-f="img"]').value.trim()})).filter(x=>x.name);continue}
       if(ty==="best"){o[k]=[...f.querySelectorAll('[data-list="best"] .rw')].map(r=>{const g=n=>r.querySelector(`[data-f="${n}"]`).value.trim();return {t:g("t"),d:g("d"),tag:g("tag"),img:g("img")}}).filter(x=>x.t||x.img);continue}
       if(ty==="why"){o[k]=[...f.querySelectorAll('[data-list="why"] .rw')].map(r=>{const g=n=>r.querySelector(`[data-f="${n}"]`).value.trim();return {t:g("t"),d:g("d"),img:g("img")}}).filter(x=>x.t||x.d||x.img);continue}
       if(ty==="promo"){o[k]=[...f.querySelectorAll('[data-list="promo"] .rw')].map(r=>{const g=n=>r.querySelector(`[data-f="${n}"]`).value,type=g("type"),val=Math.max(0,Math.round(+g("val"))||0);return {min:Math.max(0,Math.round(+g("min"))||0),type,val:type==="pct"?Math.min(100,val):val}}).filter(x=>x.min>0&&x.val>0);continue}
@@ -2568,6 +2574,7 @@ document.addEventListener("submit",async e=>{
       if(ty==="numopt"){o[k]=el.value===""?null:Math.max(0,Math.round(+el.value));continue}
       o[k]=ty==="number"?+el.value:ty.startsWith("chk")?el.checked:ty.startsWith("multi")?[...el.selectedOptions].map(x=>x.value):el.value.trim();
     }
+    if(t==="products"&&(o.variants||[]).length&&o.variants.every(x=>Object.hasOwn(o.vstock,x.name)))o.stock=Object.values(o.vstock).reduce((a,n)=>a+n,0);
     try{
       const ref=t==="settings"?doc(db,"settings","main"):adm.edit?doc(db,t,adm.edit):doc(collection(db,t));
       const old=t==="products"&&o.stock!=null?+((adm.edit&&D.products[adm.edit])||{}).stock||0:null;
