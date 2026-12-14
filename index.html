@@ -1199,6 +1199,24 @@ i[data-ic] img{width:100%;height:100%;object-fit:contain;display:block}
 .gnav.l{left:10px}.gnav.r{right:10px}
 #gcap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;background:rgba(255,255,255,.9);color:var(--deep);font-style:normal;font-weight:700;font-size:.76rem;padding:4px 12px;border-radius:99px;white-space:nowrap}
 .isvid .gnav,.isvid #gcap{display:none}
+#gmain{border-radius:22px;overflow:hidden;box-shadow:0 14px 36px rgba(200,36,122,.18)}
+#gmain img.dari-kanan{animation:gkanan .35s ease both}
+#gmain img.dari-kiri{animation:gkiri .35s ease both}
+@keyframes gkanan{from{opacity:.2;transform:translateX(36px) scale(1.03)}to{opacity:1;transform:none}}
+@keyframes gkiri{from{opacity:.2;transform:translateX(-36px) scale(1.03)}to{opacity:1;transform:none}}
+.gnav{width:42px;height:42px;background:rgba(255,255,255,.75);backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.14);transition:background .2s,transform .2s}
+.gnav:hover{background:#fff;transform:translateY(-50%) scale(1.1)}
+#gcap{bottom:34px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+#gnum{position:absolute;top:12px;right:12px;z-index:4;background:rgba(0,0,0,.45);color:#fff;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:99px}
+#gdots{position:absolute;bottom:12px;left:0;right:0;z-index:4;display:flex;justify-content:center;gap:6px}
+#gdots button{width:8px;height:8px;min-height:0;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.75);box-shadow:0 0 4px rgba(0,0,0,.3);cursor:pointer;transition:width .25s,background .25s}
+#gdots button.on{width:22px;background:var(--pri)}
+.isvid #gnum,.isvid #gdots{display:none}
+.gth{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 8px;scrollbar-width:none}
+.gth::-webkit-scrollbar{display:none}
+.gth .th{flex:none;scroll-snap-align:center;transition:transform .2s,border-color .2s}
+.gth .th.on{border-color:var(--pri);transform:translateY(-3px);box-shadow:0 6px 14px var(--pri-glow)}
+@media(prefers-reduced-motion:reduce){#gmain img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1404,10 +1422,13 @@ const slides=p=>[...new Set([p.img,...(p.variants||[]).map(v=>v.img),p.imgall].f
 const namaFoto=(p,k)=>((p.variants||[]).find(v=>v.img===k)||{}).name||(k===p.imgall?"All Colour":"Utama");
 function showImg(key){
   pv.key=key;const sp=D.products[pv.id],cap=$("#gcap");if(sp&&cap)cap.textContent=namaFoto(sp,key);
+  if(sp){const n=slides(sp).indexOf(key),c=$("#gnum");if(c)c.textContent=`${n+1} / ${slides(sp).length}`;
+    document.querySelectorAll("#gdots button").forEach((b,x)=>b.classList.toggle("on",x===n));
+    document.querySelectorAll(".gth .th[data-im]").forEach(b=>{const on=b.dataset.im===key;b.classList.toggle("on",on);if(on)b.parentElement.scrollTo({left:b.offsetLeft-b.parentElement.offsetLeft-b.parentElement.clientWidth/2+31,behavior:"smooth"})})}
   const g=$("#gmain");if(!g)return;
   g.classList.remove("isvid");g.querySelectorAll("video,iframe").forEach(x=>x.remove());
   if(!key){g.querySelectorAll("img").forEach(x=>x.remove());return}
-  tgUrl(key).then(u=>{if(!u)return;const i=new Image();i.onload=()=>{g.querySelectorAll("img").forEach(x=>x.remove());g.prepend(i)};i.src=u});
+  tgUrl(key).then(u=>{if(!u)return;const i=new Image();i.onload=()=>{if(pv.key!==key)return;i.className=pv.arah<0?"dari-kiri":"dari-kanan";g.querySelectorAll("img").forEach(x=>x.remove());g.prepend(i)};i.src=u});
 }
 /* ---- Stok, modal, tanggal ---- */
 let geserX=null;
@@ -1606,7 +1627,7 @@ function vProd(id){
     <div class="gal">
       <div class="gal-main img ${pv.m==="video"?"isvid":""}" id="gmain" ${pv.m==="video"?"":`data-im="${esc(key)}"`}>
         ${d?`<span class="tag">-${d}%</span>`:""}${pv.m==="video"?vidHTML(p.video):""}
-        ${slides(p).length>1?`<button type="button" class="gnav l" data-a="geser" data-i="-1" aria-label="Foto sebelumnya">‹</button><button type="button" class="gnav r" data-a="geser" data-i="1" aria-label="Foto berikutnya">›</button><em id="gcap">${esc(namaFoto(p,(pv.key=key)))}</em>`:""}
+        ${slides(p).length>1?`<button type="button" class="gnav l" data-a="geser" data-i="-1" aria-label="Foto sebelumnya">‹</button><button type="button" class="gnav r" data-a="geser" data-i="1" aria-label="Foto berikutnya">›</button><em id="gcap">${esc(namaFoto(p,(pv.key=key)))}</em><span id="gnum">${Math.max(0,slides(p).indexOf(key))+1} / ${slides(p).length}</span><div id="gdots">${slides(p).map((k,n)=>`<button type="button" class="${k===key?"on":""}" data-a="ke" data-i="${n}" aria-label="Foto ${n+1}"></button>`).join("")}</div>`:""}
       </div>
       ${p.video||vs.length||p.imgall?`<div class="gth">
         <button type="button" class="th img ${pv.m==="main"?"on":""}" data-a="media" data-i="main" data-im="${esc(p.img)}" aria-label="Foto"><i class="fa-regular fa-image"></i></button>
@@ -2159,8 +2180,12 @@ pickt(k){
 },
 geser(d){
   const p=D.products[pv.id];if(!p)return;const l=slides(p);if(l.length<2)return;
-  pv.m="main";document.querySelectorAll(".gth .th").forEach(b=>b.classList.remove("on"));
+  pv.m="main";pv.arah=+d;document.querySelectorAll(".gth .th").forEach(b=>b.classList.remove("on"));
   showImg(l[(Math.max(0,l.indexOf(pv.key))+ +d+l.length)%l.length]);
+},
+ke(n){
+  const p=D.products[pv.id];if(!p)return;const l=slides(p);
+  this.geser(+n-Math.max(0,l.indexOf(pv.key)));
 },
 media(m){
   const p=D.products[pv.id],g=$("#gmain");if(!p||!g)return;pv.m=m;
