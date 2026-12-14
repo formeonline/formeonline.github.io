@@ -1342,6 +1342,19 @@ body:has(.modal.open .chw){overflow:hidden}
 }
 @media(max-height:500px){.cqs{display:none}.chh{padding-block:5px}.cav{width:32px;height:32px}}
 @media(max-width:380px){#cfab{font-size:0;gap:0;padding:11px}#cfab .ci{font-size:1rem}}
+
+/* tombol chat tidak menutupi keranjang / jendela lain */
+body:has(#dr.open) #cfab,body:has(#md.open) #cfab{display:none}
+#cfab .ci,#cfab .ci i{color:#fff}
+
+/* ==== Testimoni: slider 2 kolom, jalan otomatis ==== */
+.tms{display:flex;gap:clamp(8px,2vw,14px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding-bottom:14px}
+.tms::-webkit-scrollbar{display:none}
+.tms>.tm2{flex:0 0 calc((100% - clamp(8px,2vw,14px))/2);scroll-snap-align:start;overflow-wrap:anywhere;align-content:start}
+.tm2 p{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:600px){
+  .tms>.tm2,.tms>.tm2.ph{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:12px 10px;gap:8px}
+}
 </style>
 </head>
 <body>
@@ -1687,7 +1700,7 @@ function vHome(){
 
 const stars=n=>{n=Math.min(5,Math.max(1,Math.round(+n)||5));return "★".repeat(n)+"☆".repeat(5-n)};
 function vTesti(){
-  const t=L("testimonials").filter(x=>x.ok===true).sort((a,b)=>b.ts-a.ts).slice(0,6);
+  const t=L("testimonials").filter(x=>x.ok===true).sort((a,b)=>b.ts-a.ts).slice(0,12);
   const hd=`<i class="fa-regular fa-heart"></i>`;
   return `<div class="sec2">${hd}<h2>Apa Kata Mereka?</h2>${hd}</div>
   ${t.length?`<div class="tms">${t.map(x=>`<div class="tm2 ${phOk(x.img)?"ph":""}">${phOk(x.img)?`<button type="button" class="tm-ph" data-a="zoom" data-i="${x.id}" aria-label="Perbesar foto"><img src="${esc(x.img)}" alt="Foto testimoni" loading="lazy"></button>`:`<div class="av">${esc((x.name||"?").trim().charAt(0).toUpperCase())}</div>`}<div><p>${esc(x.text)}</p><b>${esc(x.name)}</b><div class="st">${stars(x.rating)}</div></div></div>`).join("")}</div>`:`<div class="empty"><i class="fa-solid fa-comment-dots"></i><p>Belum ada testimoni. Jadilah yang pertama!</p></div>`}
@@ -2747,6 +2760,18 @@ function openChat(oid,role){
 }
 /* tinggi chat mengikuti layar yang terlihat (keyboard HP) */
 if(window.visualViewport){const vv=window.visualViewport,fit=()=>{const r=document.documentElement.style;r.setProperty("--vvh",vv.height+"px");r.setProperty("--vvt",vv.offsetTop+"px");const m=$("#cmsgs");if(m)m.scrollTop=m.scrollHeight};vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit()}
+/* slider testimoni otomatis (berhenti sebentar saat disentuh) */
+let tmHold=0;
+for(const ev of ["pointerdown","pointermove","touchstart","touchmove","wheel","focusin"])
+  document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".tms"))tmHold=Date.now()+5000},{passive:true});
+setInterval(()=>{
+  if(document.hidden||Date.now()<tmHold||document.querySelector("#md.open"))return;
+  document.querySelectorAll(".tms").forEach(el=>{
+    const max=el.scrollWidth-el.clientWidth;if(max<5)return;
+    const gap=parseFloat(getComputedStyle(el).columnGap)||0;
+    el.scrollTo({left:el.scrollLeft>=max-5?0:el.scrollLeft+el.clientWidth+gap,behavior:"smooth"});
+  });
+},3500);
 function cfab(){
   let f=$("#cfab");const l=myChats();
   if(!l.length||isAdmin){if(f)f.remove();return}
