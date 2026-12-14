@@ -1268,16 +1268,80 @@ header nav,header .ib,header .chat-adm,#lokasi,#cta,.ft,.drawer{display:none!imp
 @media(max-width:599px){.dmain .rw.br{grid-template-columns:minmax(0,1fr) auto}.dmain .rw.br input:not(.x){grid-column:1}.dmain .rw.br .rx{grid-column:2;grid-row:1}}
 </style>
 <style>
-#cfab{position:fixed;right:16px;bottom:16px;z-index:45;background:var(--pri);color:#fff;border:0;border-radius:99px;padding:12px 18px;font:600 .9rem inherit;box-shadow:0 6px 20px var(--pri-glow);cursor:pointer}
+#cfab{position:fixed;right:16px;bottom:16px;z-index:45;display:flex;align-items:center;gap:9px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border:0;border-radius:99px;padding:10px 18px 10px 10px;font-family:inherit;font-weight:700;font-size:.86rem;box-shadow:var(--shadow-lg);cursor:pointer;transition:transform .15s}
+#cfab:hover{transform:translateY(-2px)}
+#cfab .ci{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;position:relative}
+#cfab.un .ci::after{content:"";position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ffd400;border:2px solid var(--pri);animation:cpulse 1.4s infinite}
+@keyframes cpulse{50%{transform:scale(1.35)}}
 .cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd400;margin-left:6px;vertical-align:middle}
-.chw{display:flex;flex-direction:column;gap:10px;min-width:min(420px,84vw)}
-.chh{display:flex;flex-direction:column;gap:3px}.chh small{color:var(--mut)}
-.chm{height:50vh;overflow:auto;background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.cb{max-width:84%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word;font-size:.9rem}
-.cb small{display:block;font-size:.7rem;opacity:.65;margin-top:3px}
-.cb.me{align-self:flex-end;background:var(--pri);color:#fff}.cb.you{align-self:flex-start;background:#fff;border:1px solid var(--bd)}
-.chf{display:flex;gap:8px}.chf input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:99px;padding:10px 14px;font:inherit}
-.chn{text-align:center;color:var(--mut)}
+.mb:has(.chw){padding:0;overflow:hidden;width:min(430px,100%);height:min(660px,88dvh);max-height:none;display:block}
+.chw{display:flex;flex-direction:column;height:100%;background:var(--card2)}
+.chh{display:flex;align-items:center;gap:11px;padding:14px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff}
+.cav{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;flex:none}
+.cht{flex:1;min-width:0;display:flex;flex-direction:column}.cht b{font-size:1rem}
+.cht small{opacity:.92;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx{background:rgba(255,255,255,.22);border:0;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;flex:none}
+.csel{padding:8px 12px;background:#fff;border-bottom:1px solid var(--bd)}
+.csel select{width:100%;border:1px solid var(--bd);border-radius:10px;padding:7px;font:inherit;background:#fff}
+.chm{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;scroll-behavior:smooth}
+.csep{align-self:center;margin:10px 0 4px}
+.csep span{background:#fff;color:var(--mut);font-size:.7rem;font-weight:600;padding:3px 11px;border-radius:99px;border:1px solid var(--bd)}
+.cb{max-width:80%;padding:8px 12px 6px;border-radius:16px;white-space:pre-wrap;word-break:break-word;font-size:.9rem;line-height:1.4;margin-top:8px;animation:slideUp .2s}
+.cb.g{margin-top:2px}
+.cb small{display:block;text-align:right;font-size:.65rem;opacity:.65;margin-top:2px}
+.cb.me{align-self:flex-end;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border-bottom-right-radius:5px}
+.cb.you{align-self:flex-start;background:#fff;border:1px solid var(--bd);border-bottom-left-radius:5px;color:var(--fg)}
+.cb:has(.cord){max-width:92%;padding:6px 6px 4px}
+.cord{background:#fff;color:var(--fg);border-radius:12px;overflow:hidden}
+.coh{background:var(--pri-soft);color:var(--pri);font-weight:700;font-size:.8rem;padding:7px 11px;display:flex;gap:7px;align-items:center}
+.cop{padding:9px 11px;font-size:.82rem;white-space:pre-wrap}
+.cqs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;background:#fff;scrollbar-width:none}
+.cqs::-webkit-scrollbar{display:none}
+.cqs button{flex:none;border:1px solid var(--bd);background:var(--pri-soft);color:var(--pri);border-radius:99px;padding:6px 12px;font-family:inherit;font-weight:600;font-size:.76rem;cursor:pointer;white-space:nowrap}
+.chf{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff}
+.chf input{flex:1;min-width:0;border:1.5px solid var(--bd);background:var(--card2);border-radius:99px;padding:11px 16px;font:inherit;outline:0}
+.chf input:focus{border-color:var(--pri)}
+.csb{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;cursor:pointer;box-shadow:0 4px 12px var(--pri-glow);flex:none}
+.chn{margin:auto;text-align:center;color:var(--mut);font-size:.85rem}
+@media(max-width:600px){.modal:has(.chw){padding:0}.mb:has(.chw){width:100%;height:100dvh;border-radius:0}}
+
+/* ==== Chat gaya WhatsApp (responsif) ==== */
+.modal:has(.chw){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;padding:16px;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh)}
+.mb:has(.chw){width:100%;max-width:440px;min-width:0;height:100%;max-height:720px;padding:0;border-radius:18px;overflow:hidden}
+body:has(.modal.open .chw){overflow:hidden}
+.chw{min-width:0;min-height:0;background:#efeae2;color:#111b21;text-align:left}
+.chw>*{min-width:0;flex-shrink:0}
+.chh{background:#075e54;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top,0px));gap:10px}
+.cht b,.cht small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx{width:40px;height:40px;background:transparent;font-size:1.15rem}
+.cx:hover{background:rgba(255,255,255,.15)}
+.csel{background:#f0f2f5}
+.csel select{min-width:0;font-size:16px}
+.chw>.chm{flex:1 1 0;min-height:0;overflow-x:hidden;overscroll-behavior:contain;padding:10px clamp(10px,3.5vw,18px)}
+.chm>*{flex-shrink:0}
+.cb{max-width:min(82%,340px);padding:6px 9px 4px;border:0;border-radius:8px;overflow-wrap:anywhere;font-size:.9rem;box-shadow:0 1px 1px rgba(11,20,26,.13)}
+.cb.me{background:#d9fdd3;color:#111b21;border-radius:8px 0 8px 8px}
+.cb.you{background:#fff;color:#111b21;border:0;border-radius:0 8px 8px 8px}
+.cb.g{border-radius:8px}
+.cb small{color:#667781;opacity:1}
+.cb:has(.cord){max-width:min(92%,360px);padding:4px}
+.coh{background:rgba(7,94,84,.1);color:#075e54}
+.cop{overflow-wrap:anywhere}
+.csep span{border:0;color:#54656f;box-shadow:0 1px 1px rgba(11,20,26,.13)}
+.cqs{background:#f0f2f5;padding:8px 10px 0}
+.cqs button{background:#fff;color:#075e54;border-color:#d1d7db;min-height:34px}
+.chf{background:#f0f2f5;align-items:center;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+.chf input{background:#fff;border-color:transparent;font-size:16px;color:#111b21;height:46px}
+.chf input:focus{border-color:#00a884}
+.csb{width:46px;height:46px;background:#008069;box-shadow:none}
+.chw button:focus-visible{outline:2px solid #53bdeb;outline-offset:1px}
+#cfab{right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));background:#008069}
+@media(max-width:600px),(max-height:500px){
+  .modal:has(.chw){padding:0}
+  .mb:has(.chw){max-width:none;max-height:none;border-radius:0}
+}
+@media(max-height:500px){.cqs{display:none}.chh{padding-block:5px}.cav{width:32px;height:32px}}
+@media(max-width:380px){#cfab{font-size:0;gap:0;padding:11px}#cfab .ci{font-size:1rem}}
 </style>
 </head>
 <body>
@@ -2630,7 +2694,7 @@ new MutationObserver(()=>document.querySelectorAll(".dmain .tbl:not([data-ok])")
 
 /* ---- Chat internal (pelanggan <-> admin) ---- */
 D.chats=D.chats||{};
-const CH={un:null,oid:null};
+const CH={un:null,oid:null,role:"c"};
 const myChats=()=>{try{return JSON.parse(localStorage.getItem("to_chats")||"[]")}catch(e){return[]}};
 const saveChat=(oid,name,phone)=>{try{const l=myChats().filter(x=>x.oid!==oid);l.unshift({oid,name,phone,ts:Date.now()});localStorage.setItem("to_chats",JSON.stringify(l.slice(0,10)))}catch(e){}};
 const cTime=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
@@ -2650,37 +2714,54 @@ function markRead(oid,role){
   const c=D.chats[oid],k=role==="a"?"unreadA":"unreadC";
   if(c&&c[k])updateDoc(doc(db,"chats",oid),{[k]:false}).catch(()=>{});
 }
+const CQ={c:["Ongkirnya berapa ya?","Saya sudah transfer","Kapan barang dikirim?","Stok masih ada?"],a:["Terima kasih, pesanan kami proses ya 🙏","Total + ongkir kami kabari ya.","Silakan transfer sesuai total, lalu kirim bukti ya."]};
+const cDay=t=>{const d=new Date(t).toDateString();return d===new Date().toDateString()?"Hari ini":d===new Date(Date.now()-864e5).toDateString()?"Kemarin":new Date(t).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})};
+const cHm=t=>new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+function cBody(m){
+  const t=String(m.text||"");
+  if(m.from==="c"&&/^Halo, saya .+ mau order:/.test(t))return `<div class="cord"><div class="coh"><i class="fa-solid fa-bag-shopping"></i> Pesanan baru</div><div class="cop">${esc(t.split("\n").slice(1).join("\n").trim())}</div></div>`;
+  return `<span>${esc(t)}</span>`;
+}
 function openChat(oid,role){
-  chatStop();CH.oid=oid;
+  chatStop();CH.oid=oid;CH.role=role;
   const c=D.chats[oid]||{},o=(D.orders&&D.orders[oid])||{},ml=myChats();
-  $("#mb").innerHTML=`<div class="chw"><div class="chh"><b>${role==="a"?esc(c.name||o.name||"Pelanggan"):"Chat dengan Admin"}</b>
-    <small>${role==="a"?esc(c.phone||o.phone||""):"Pesanan #"+esc(oid.slice(0,6).toUpperCase())}</small>
-    ${role==="c"&&ml.length>1?`<select id="chsel">${ml.map(x=>`<option value="${esc(x.oid)}" ${x.oid===oid?"selected":""}>${esc(x.name||"Pesanan")} · ${cTime(x.ts)}</option>`).join("")}</select>`:""}</div>
+  $("#mb").innerHTML=`<div class="chw"><div class="chh"><div class="cav"><i class="fa-solid fa-${role==="a"?"user":"store"}"></i></div>
+    <div class="cht"><b>${role==="a"?esc(c.name||o.name||"Pelanggan"):"For Me Online"}</b>
+    <small>${role==="a"?esc(c.phone||o.phone||"")+" · Pesanan #"+esc(oid.slice(0,6).toUpperCase()):"Chat Admin · Pesanan #"+esc(oid.slice(0,6).toUpperCase())}</small></div>
+    <button class="cx" data-a="closem" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
+    ${role==="c"&&ml.length>1?`<div class="csel"><select id="chsel">${ml.map(x=>`<option value="${esc(x.oid)}" ${x.oid===oid?"selected":""}>${esc(x.name||"Pesanan")} · ${cTime(x.ts)}</option>`).join("")}</select></div>`:""}
     <div class="chm" id="cmsgs"><p class="chn">Memuat…</p></div>
-    <div class="chf"><input id="cin" placeholder="Tulis pesan…" maxlength="1500" autocomplete="off"><button class="btn fill" data-a="csend">Kirim</button></div>
-    <button class="chip" data-a="closem">Tutup</button></div>`;
+    <div class="cqs">${CQ[role].map(q=>`<button type="button" data-a="cq" data-i="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    <div class="chf"><input id="cin" placeholder="Tulis pesan…" maxlength="1500" autocomplete="off"><button class="csb" data-a="csend" aria-label="Kirim"><i class="fa-solid fa-paper-plane"></i></button></div></div>`;
   $("#md").classList.add("open");
   CH.un=onSnapshot(collection(db,"chats",oid,"msgs"),s=>{
     const el=$("#cmsgs");if(!el||CH.oid!==oid)return;
-    const ms=s.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);
-    el.innerHTML=ms.length?ms.map(m=>`<div class="cb ${m.from===role?"me":"you"}"><span>${esc(m.text)}</span><small>${m.from==="a"&&role==="c"?"Admin · ":""}${cTime(m.ts)}</small></div>`).join(""):`<p class="chn">Belum ada pesan.</p>`;
+    const ms=s.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);let day="",prev="";
+    el.innerHTML=ms.length?ms.map(m=>{const d=cDay(m.ts);let h="";if(d!==day){day=d;h=`<div class="csep"><span>${d}</span></div>`}
+      const g=prev===m.from&&!h;prev=m.from;
+      return h+`<div class="cb ${m.from===role?"me":"you"}${g?" g":""}">${cBody(m)}<small>${cHm(m.ts)}</small></div>`}).join(""):
+      `<div class="chn"><i class="fa-regular fa-comments" style="font-size:2rem;display:block;margin-bottom:8px;opacity:.5"></i>Belum ada pesan.<br>Tulis pertanyaanmu di bawah.</div>`;
     el.scrollTop=el.scrollHeight;markRead(oid,role);
   },()=>{const el=$("#cmsgs");if(el)el.innerHTML=`<p class="chn">Chat tidak bisa dimuat. Periksa aturan Firestore untuk koleksi chats.</p>`});
-  setTimeout(()=>{const i=$("#cin");if(i)i.focus()},60);
+  setTimeout(()=>{const i=$("#cin");if(i&&matchMedia("(pointer:fine)").matches)i.focus()},60);
 }
+/* tinggi chat mengikuti layar yang terlihat (keyboard HP) */
+if(window.visualViewport){const vv=window.visualViewport,fit=()=>{const r=document.documentElement.style;r.setProperty("--vvh",vv.height+"px");r.setProperty("--vvt",vv.offsetTop+"px");const m=$("#cmsgs");if(m)m.scrollTop=m.scrollHeight};vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit()}
 function cfab(){
   let f=$("#cfab");const l=myChats();
   if(!l.length||isAdmin){if(f)f.remove();return}
-  if(!f){f=document.createElement("button");f.id="cfab";f.dataset.a="cfab";document.body.appendChild(f)}
-  f.innerHTML=`<i class="fa-solid fa-comments"></i> Chat Pesanan${l.some(x=>D.chats[x.oid]&&D.chats[x.oid].unreadC)?'<b class="cdot"></b>':""}`;
+  if(!f){f=document.createElement("button");f.id="cfab";f.setAttribute("aria-label","Chat Pesanan");f.dataset.a="cfab";document.body.appendChild(f)}
+  f.classList.toggle("un",l.some(x=>D.chats[x.oid]&&D.chats[x.oid].unreadC));
+  f.innerHTML=`<span class="ci"><i class="fa-solid fa-comments"></i></span>Chat Pesanan`;
 }
 A.cfab=()=>{const l=myChats();if(!l.length)return;openChat((l.find(x=>D.chats[x.oid]&&D.chats[x.oid].unreadC)||l[0]).oid,"c")};
 A.chat=i=>openChat(i,"a");
 A.csend=async()=>{
   const el=$("#cin"),oid=CH.oid;if(!el||!oid)return;
   const t=el.value;if(!t.trim())return;el.value="";
-  if(!await chatSend(oid,isAdmin&&(D.orders&&D.orders[oid])?"a":"c",t))el.value=t;
+  if(!await chatSend(oid,CH.role,t))el.value=t;
 };
+A.cq=async q=>{if(CH.oid)await chatSend(CH.oid,CH.role,q)};
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="cin"){e.preventDefault();A.csend()}});
 document.addEventListener("change",e=>{if(e.target.id==="chsel")openChat(e.target.value,"c")});
 /* pelanggan: pantau balasan admin pada chat miliknya */
