@@ -1194,6 +1194,11 @@ i[data-ic] img{width:100%;height:100%;object-fit:contain;display:block}
 .pk-step input{width:100%;height:34px;text-align:center;padding:0;border:1px solid var(--bd);border-radius:9px;-moz-appearance:textfield;appearance:textfield}
 .pk-step input::-webkit-inner-spin-button{-webkit-appearance:none}
 .pk>.btn{flex:none;width:100%;justify-content:center}
+#gmain{position:relative;touch-action:pan-y}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:var(--deep);font-size:1.5rem;line-height:1;cursor:pointer}
+.gnav.l{left:10px}.gnav.r{right:10px}
+#gcap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;background:rgba(255,255,255,.9);color:var(--deep);font-style:normal;font-weight:700;font-size:.76rem;padding:4px 12px;border-radius:99px;white-space:nowrap}
+.isvid .gnav,.isvid #gcap{display:none}
 </style>
 </head>
 <body>
@@ -1395,13 +1400,19 @@ function vidHTML(v){
   const src=/^(https?:|data:)/.test(v)?v:(CONFIG.worker?CONFIG.worker+"/img/"+encodeURIComponent(v):"");
   return src?`<video src="${esc(src)}" controls playsinline preload="metadata"></video>`:"";
 }
+const slides=p=>[...new Set([p.img,...(p.variants||[]).map(v=>v.img),p.imgall].filter(Boolean))];
+const namaFoto=(p,k)=>((p.variants||[]).find(v=>v.img===k)||{}).name||(k===p.imgall?"All Colour":"Utama");
 function showImg(key){
+  pv.key=key;const sp=D.products[pv.id],cap=$("#gcap");if(sp&&cap)cap.textContent=namaFoto(sp,key);
   const g=$("#gmain");if(!g)return;
   g.classList.remove("isvid");g.querySelectorAll("video,iframe").forEach(x=>x.remove());
   if(!key){g.querySelectorAll("img").forEach(x=>x.remove());return}
   tgUrl(key).then(u=>{if(!u)return;const i=new Image();i.onload=()=>{g.querySelectorAll("img").forEach(x=>x.remove());g.prepend(i)};i.src=u});
 }
 /* ---- Stok, modal, tanggal ---- */
+let geserX=null;
+document.addEventListener("touchstart",e=>{geserX=e.target.closest("#gmain:not(.isvid)")?e.touches[0].clientX:null},{passive:true});
+document.addEventListener("touchend",e=>{if(geserX===null)return;const dx=e.changedTouches[0].clientX-geserX;geserX=null;if(Math.abs(dx)<40)return;const b=document.querySelector(`#gmain .gnav.${dx<0?"r":"l"}`);if(b)b.click()},{passive:true});
 const pcost=id=>+((D.costs||{})[id]||{}).cost||0;
 const tracked=p=>!!p&&p.stock!=null&&p.stock!=="";
 const soldOut=p=>tracked(p)&&+p.stock<=0;
@@ -1595,9 +1606,11 @@ function vProd(id){
     <div class="gal">
       <div class="gal-main img ${pv.m==="video"?"isvid":""}" id="gmain" ${pv.m==="video"?"":`data-im="${esc(key)}"`}>
         ${d?`<span class="tag">-${d}%</span>`:""}${pv.m==="video"?vidHTML(p.video):""}
+        ${slides(p).length>1?`<button type="button" class="gnav l" data-a="geser" data-i="-1" aria-label="Foto sebelumnya">‹</button><button type="button" class="gnav r" data-a="geser" data-i="1" aria-label="Foto berikutnya">›</button><em id="gcap">${esc(namaFoto(p,(pv.key=key)))}</em>`:""}
       </div>
       ${p.video||vs.length||p.imgall?`<div class="gth">
         <button type="button" class="th img ${pv.m==="main"?"on":""}" data-a="media" data-i="main" data-im="${esc(p.img)}" aria-label="Foto"><i class="fa-regular fa-image"></i></button>
+        ${vs.map((v,n)=>v.img&&v.img!==p.img?`<button type="button" class="th img" data-a="lihat" data-i="${n}" data-im="${esc(v.img)}" aria-label="${esc(v.name)}" title="${esc(v.name)}"></button>`:"").join("")}
         ${p.imgall?`<button type="button" class="th img" data-a="media" data-i="all" data-im="${esc(p.imgall)}" aria-label="All Colour" title="All Colour"><i class="fa-solid fa-palette"></i></button>`:""}
         ${p.video?`<button type="button" class="th vd ${pv.m==="video"?"on":""}" data-a="media" data-i="video" aria-label="Video"><i class="fa-solid fa-circle-play"></i></button>`:""}
       </div>`:""}
@@ -2143,6 +2156,11 @@ pickt(k){
   pv.m="main";showImg((campur(p)&&p.imgall)||p.img);const os=opts(p),o=os.find(x=>x.k===pv.t);if(!o)return;
   document.querySelectorAll(".tier").forEach(b=>b.classList.toggle("on",+b.dataset.i===pv.t));
   const d=pct(p);$("#tprice").innerHTML=`${rp(o.price)}${d&&o.orig?`<s>${rp(o.orig)}</s>`:""}${o.qty>1?` <small class="pcs">${o.qty} pcs · ${rp(perPcs(o))}/pcs</small>`:""}`;
+},
+geser(d){
+  const p=D.products[pv.id];if(!p)return;const l=slides(p);if(l.length<2)return;
+  pv.m="main";document.querySelectorAll(".gth .th").forEach(b=>b.classList.remove("on"));
+  showImg(l[(Math.max(0,l.indexOf(pv.key))+ +d+l.length)%l.length]);
 },
 media(m){
   const p=D.products[pv.id],g=$("#gmain");if(!p||!g)return;pv.m=m;
