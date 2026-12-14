@@ -1568,7 +1568,7 @@ const noP=`<div class="empty"><i class="fa-solid fa-box-open"></i><p>Belum ada p
 
 function vHome(){
   const ps=katalog().reverse(),pm=L("promos");
-  const wa=(D.settings&&D.settings.wa)||DEFAULT_WA;
+  const wa=waNum((D.settings&&D.settings.wa)||DEFAULT_WA);
   const best=ps.slice(0,8);
   const hd=`<i class="fa-regular fa-heart"></i>`;
   return `
@@ -2102,7 +2102,7 @@ function paint(){
   hydrate();
   updateHeroBg();
   const s=D.settings;
-  const wa=s.wa||DEFAULT_WA;
+  const wa=waNum(s.wa||DEFAULT_WA);
   $("#chatadm").href=`https://wa.me/${wa}?text=${encodeURIComponent("Halo admin For Me Online, saya mau tanya soal grosir")}`;
   $("#shop").textContent=s.shop||"For Me Online";
   $("#soc").innerHTML=(wa?`<a href="https://wa.me/${esc(wa)}" target="_blank" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>`:"")
@@ -2197,7 +2197,7 @@ function renderCart(){
 function ckOk(){
   for(const[k,l]of [["name","Nama"],["phone","No. WhatsApp"],["prov","Provinsi"],["kab","Kabupaten / Kota"],["kec","Kecamatan"],["addr","Alamat lengkap"]])
     if(!String(ck[k]||"").trim()){toast(l+" wajib diisi");return false}
-  if(ck.phone.replace(/\D/g,"").length<9){toast("Nomor WhatsApp tidak valid");return false}
+  if(waNum(ck.phone).length<10){toast("Nomor WhatsApp tidak valid");return false}
   return true;
 }
 async function placeOrder(){
@@ -2218,7 +2218,7 @@ async function placeOrder(){
     +"\n\nNo. WA: "+o.phone+"\nAlamat: "+addr;
   cart=[];code="";step=1;uc=0;ck.addr="";renderCart();
   $("#dr").classList.remove("open");toast(saved?"Pesanan tersimpan!":"Pesanan dikirim lewat WhatsApp");
-  const wa=(D.settings&&D.settings.wa)||DEFAULT_WA;
+  const wa=waNum((D.settings&&D.settings.wa)||DEFAULT_WA);
   const url=`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
   if(win)win.location.href=url;else location.href=url;
 }
@@ -2379,7 +2379,7 @@ async share(i){
   await shareOrCopy(d,d.url,"Link produk disalin");
 },
 async shareC(){
-  const s=D.settings,wa=s.wa||DEFAULT_WA,tx=`${s.shop||"For Me Online"}\n`
+  const s=D.settings,wa=waNum(s.wa||DEFAULT_WA),tx=`${s.shop||"For Me Online"}\n`
     +(wa?`WhatsApp: https://wa.me/${wa}\n`:"")
     +(s.ig?`Instagram: https://instagram.com/${s.ig}\n`:"")
     +(s.tg?`Telegram: https://t.me/${s.tg}`:"");
@@ -2583,6 +2583,7 @@ document.addEventListener("submit",async e=>{
       o[k]=ty==="number"?+el.value:ty.startsWith("chk")?el.checked:ty.startsWith("multi")?[...el.selectedOptions].map(x=>x.value):el.value.trim();
     }
     if(t==="products"&&(o.variants||[]).length&&o.variants.every(x=>Object.hasOwn(o.vstock,x.name)))o.stock=Object.values(o.vstock).reduce((a,n)=>a+n,0);
+    if(t==="settings"&&o.wa)o.wa=waNum(o.wa);
     try{
       const ref=t==="settings"?doc(db,"settings","main"):adm.edit?doc(db,t,adm.edit):doc(collection(db,t));
       const old=t==="products"&&o.stock!=null?+((adm.edit&&D.products[adm.edit])||{}).stock||0:null;
