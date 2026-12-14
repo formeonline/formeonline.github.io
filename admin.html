@@ -1267,6 +1267,18 @@ header nav,header .ib,header .chat-adm,#lokasi,#cta,.ft,.drawer{display:none!imp
 .rw.br{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr) auto}
 @media(max-width:599px){.dmain .rw.br{grid-template-columns:minmax(0,1fr) auto}.dmain .rw.br input:not(.x){grid-column:1}.dmain .rw.br .rx{grid-column:2;grid-row:1}}
 </style>
+<style>
+#cfab{position:fixed;right:16px;bottom:16px;z-index:45;background:var(--pri);color:#fff;border:0;border-radius:99px;padding:12px 18px;font:600 .9rem inherit;box-shadow:0 6px 20px var(--pri-glow);cursor:pointer}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd400;margin-left:6px;vertical-align:middle}
+.chw{display:flex;flex-direction:column;gap:10px;min-width:min(420px,84vw)}
+.chh{display:flex;flex-direction:column;gap:3px}.chh small{color:var(--mut)}
+.chm{height:50vh;overflow:auto;background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.cb{max-width:84%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word;font-size:.9rem}
+.cb small{display:block;font-size:.7rem;opacity:.65;margin-top:3px}
+.cb.me{align-self:flex-end;background:var(--pri);color:#fff}.cb.you{align-self:flex-start;background:#fff;border:1px solid var(--bd)}
+.chf{display:flex;gap:8px}.chf input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:99px;padding:10px 14px;font:inherit}
+.chn{text-align:center;color:var(--mut)}
+</style>
 </head>
 <body>
 
@@ -1286,7 +1298,7 @@ header nav,header .ib,header .chat-adm,#lokasi,#cta,.ft,.drawer{display:none!imp
     </nav>
     <div class="ibs">
       <button class="ib cart" data-a="cart" aria-label="Keranjang"><i class="fa-solid fa-bag-shopping"></i><b id="cnt">0</b></button>
-      <a class="chat-adm" id="chatadm" href="#" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i><span>Chat Admin</span></a>
+      <a class="chat-adm" id="chatadm" href="#" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i><span>Customer Service</span></a>
     </div>
   </div>
 </header>
@@ -1966,7 +1978,7 @@ function ordList(el){
         :`<select data-s="${x.id}">${opt.map(s=>`<option ${s===st?"selected":""}>${esc(s)}</option>`).join("")}</select>
         <button class="chip on" data-a="cfm" data-i="${x.id}"><i class="fa-solid fa-circle-check"></i> Konfirmasi terjual</button>${st==="dibatalkan"?"":`<button class="chip" data-a="nosale" data-i="${x.id}"><i class="fa-solid fa-ban"></i> Tidak terjual</button>`}`}
         <button class="chip" data-a="pstruk" data-i="${x.id}"><i class="fa-solid fa-print"></i> Struk</button>
-        <a class="chip" href="https://wa.me/${waNum(x.phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Chat</a>
+        <button class="chip" data-a="chat" data-i="${x.id}"><i class="fa-solid fa-comments"></i> Chat${D.chats&&D.chats[x.id]&&D.chats[x.id].unreadA?'<b class="cdot"></b>':""}</button>
         ${x.confirmed?"":`<button class="rx" data-a="del" data-i="${x.id}" aria-label="Hapus"><i class="fa-solid fa-trash"></i></button>`}
       </span></div>`}).join(""):`<div class="empty"><i class="fa-solid fa-receipt"></i><p>Belum ada pesanan.</p></div>`);
 }
@@ -2185,13 +2197,13 @@ function renderCart(){
     ${sel("prov","Provinsi","Pilih Provinsi")}${sel("kab","Kabupaten / Kota","Pilih Kabupaten / Kota")}${sel("kec","Kecamatan","Pilih Kecamatan")}
     <label>Alamat Lengkap <em>*</em></label><textarea data-k="addr" rows="3" placeholder="Contoh: Jl. Nama Jalan No. XX, RT/RW, Kelurahan">${esc(ck.addr)}</textarea>
     <div class="sum">${sum}</div>
-    <div class="note"><i class="fa-solid fa-circle-info"></i><div><b>Harga belum termasuk ongkir</b><p>Ongkir akan dipilihkan yang paling murah oleh admin dan dikonfirmasi ke Anda via WhatsApp.</p></div></div>
+    <div class="note"><i class="fa-solid fa-circle-info"></i><div><b>Harga belum termasuk ongkir</b><p>Ongkir akan dipilihkan yang paling murah oleh admin dan dikonfirmasi ke Anda lewat chat di website ini.</p></div></div>
     <div class="ucb"><b>Kode unik pembayaran</b>
       <p>Kode unik Anda: <strong>${uc}</strong></p>
       <p>Total (Belum Termasuk Ongkir):<br><strong>${rp(t.total+uc)}</strong></p>
       <small>Kode unik ini untuk membedakan transaksi Anda dengan yang lain agar pengecekan lebih mudah.</small></div>
   </div>`;
-  $("#df").innerHTML=`<button class="btn fill" data-a="checkout"><i class="fa-brands fa-whatsapp"></i> Simpan Order &amp; Lanjut ke WhatsApp</button>`;
+  $("#df").innerHTML=`<button class="btn fill" data-a="checkout"><i class="fa-brands fa-whatsapp"></i> Simpan Order &amp; Lanjut ke Chat</button>`;
   geoInit();
 }
 function ckOk(){
@@ -2206,21 +2218,22 @@ async function placeOrder(){
   const o={uid:(auth.currentUser&&auth.currentUser.uid)||"guest",name:ck.name.trim(),phone:ck.phone.trim(),email:user?user.email:"",address:addr,
     items:t.l.map(x=>({name:x.q>1?`${x.name} ×${x.q}`:x.name,price:x.price*x.q,pid:x.pid||"",upc:x.upc||1,q:x.q,bits:x.bits||[]})),total:t.total,uniqueCode:uc,payTotal:pay,
     code:t.pm?t.pm.code:"",status:"baru",ts:Date.now()};
-  const win=open("","_blank"); /* dibuka dulu agar tidak diblokir popup */
-  let saved=true;
-  try{await addDoc(collection(db,"orders"),o)}catch(e1){
+    let saved=true,oid="";
+  try{oid=(await addDoc(collection(db,"orders"),o)).id}catch(e1){
     let ok=false;
-    if(!auth.currentUser){try{await signInAnonymously(auth);await addDoc(collection(db,"orders"),{...o,uid:auth.currentUser.uid});ok=true}catch(e2){}}
+    if(!auth.currentUser){try{await signInAnonymously(auth);oid=(await addDoc(collection(db,"orders"),{...o,uid:auth.currentUser.uid})).id;ok=true}catch(e2){}}
     saved=ok;
   }
   const msg="Halo, saya "+o.name+" mau order:\n"+o.items.map(i=>"- "+i.name+" "+rp(i.price)).join("\n")
     +"\n\nTotal: "+rp(o.total)+"\nKode unik: "+uc+"\nTotal transfer (belum ongkir): "+rp(pay)
     +"\n\nNo. WA: "+o.phone+"\nAlamat: "+addr;
   cart=[];code="";step=1;uc=0;ck.addr="";renderCart();
-  $("#dr").classList.remove("open");toast(saved?"Pesanan tersimpan!":"Pesanan dikirim lewat WhatsApp");
+  $("#dr").classList.remove("open");
+  if(oid){saveChat(oid,o.name,o.phone);toast("Pesanan tersimpan!");await chatSend(oid,"c",msg);openChat(oid,"c");cfab();return}
+  toast("Pesanan dikirim lewat WhatsApp");
   const wa=waNum((D.settings&&D.settings.wa)||DEFAULT_WA);
   const url=`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
-  if(win)win.location.href=url;else location.href=url;
+  location.href=url;
 }
 function authModal(){
   const m=$("#mb");$("#md").classList.add("open");
@@ -2311,7 +2324,7 @@ go(i){const pg=(location.hash.slice(1)||"home").split("/")[0];if(["ready","p","a
 cart(){$("#dr").classList.add("open")},
 cartx(){$("#dr").classList.remove("open")},
 acct(){authModal()},
-closem(){pend=false;$("#md").classList.remove("open")},
+closem(){chatStop();pend=false;$("#md").classList.remove("open")},
 mode(i){mode=i;authModal()},
 async out(){mode="in";await signOut(auth);$("#md").classList.remove("open")},
 add(i){
@@ -2615,6 +2628,74 @@ addEventListener("input",e=>{if(e.target.id==="lq"){adm.lq=e.target.value;adminL
 /* label kolom untuk tabel di layar HP */
 new MutationObserver(()=>document.querySelectorAll(".dmain .tbl:not([data-ok])").forEach(t=>{t.dataset.ok=1;const h=[...t.querySelectorAll("thead th")].map(x=>x.textContent.trim());t.querySelectorAll("tbody tr,tfoot tr").forEach(r=>[...r.children].forEach((c,i)=>{if(h[i])c.dataset.l=h[i]}))})).observe(document.body,{childList:true,subtree:true});
 
+/* ---- Chat internal (pelanggan <-> admin) ---- */
+D.chats=D.chats||{};
+const CH={un:null,oid:null};
+const myChats=()=>{try{return JSON.parse(localStorage.getItem("to_chats")||"[]")}catch(e){return[]}};
+const saveChat=(oid,name,phone)=>{try{const l=myChats().filter(x=>x.oid!==oid);l.unshift({oid,name,phone,ts:Date.now()});localStorage.setItem("to_chats",JSON.stringify(l.slice(0,10)))}catch(e){}};
+const cTime=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function chatStop(){if(CH.un){CH.un();CH.un=null}CH.oid=null}
+async function chatSend(oid,role,text){
+  text=String(text||"").trim().slice(0,1500);if(!text)return false;
+  try{
+    if(!auth.currentUser)await signInAnonymously(auth);
+    const now=Date.now(),m=role==="c"?(myChats().find(x=>x.oid===oid)||{}):{};
+    await setDoc(doc(db,"chats",oid),{oid,...(role==="c"?{name:m.name||"",phone:m.phone||""}:{}),last:text.slice(0,80),lastFrom:role,lastTs:now,
+      unreadA:role==="c",unreadC:role==="a"},{merge:true});
+    await addDoc(collection(db,"chats",oid,"msgs"),{from:role,text,ts:now});
+    return true;
+  }catch(e){toast("Pesan gagal terkirim: "+(e.code||""));return false}
+}
+function markRead(oid,role){
+  const c=D.chats[oid],k=role==="a"?"unreadA":"unreadC";
+  if(c&&c[k])updateDoc(doc(db,"chats",oid),{[k]:false}).catch(()=>{});
+}
+function openChat(oid,role){
+  chatStop();CH.oid=oid;
+  const c=D.chats[oid]||{},o=(D.orders&&D.orders[oid])||{},ml=myChats();
+  $("#mb").innerHTML=`<div class="chw"><div class="chh"><b>${role==="a"?esc(c.name||o.name||"Pelanggan"):"Chat dengan Admin"}</b>
+    <small>${role==="a"?esc(c.phone||o.phone||""):"Pesanan #"+esc(oid.slice(0,6).toUpperCase())}</small>
+    ${role==="c"&&ml.length>1?`<select id="chsel">${ml.map(x=>`<option value="${esc(x.oid)}" ${x.oid===oid?"selected":""}>${esc(x.name||"Pesanan")} · ${cTime(x.ts)}</option>`).join("")}</select>`:""}</div>
+    <div class="chm" id="cmsgs"><p class="chn">Memuat…</p></div>
+    <div class="chf"><input id="cin" placeholder="Tulis pesan…" maxlength="1500" autocomplete="off"><button class="btn fill" data-a="csend">Kirim</button></div>
+    <button class="chip" data-a="closem">Tutup</button></div>`;
+  $("#md").classList.add("open");
+  CH.un=onSnapshot(collection(db,"chats",oid,"msgs"),s=>{
+    const el=$("#cmsgs");if(!el||CH.oid!==oid)return;
+    const ms=s.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);
+    el.innerHTML=ms.length?ms.map(m=>`<div class="cb ${m.from===role?"me":"you"}"><span>${esc(m.text)}</span><small>${m.from==="a"&&role==="c"?"Admin · ":""}${cTime(m.ts)}</small></div>`).join(""):`<p class="chn">Belum ada pesan.</p>`;
+    el.scrollTop=el.scrollHeight;markRead(oid,role);
+  },()=>{const el=$("#cmsgs");if(el)el.innerHTML=`<p class="chn">Chat tidak bisa dimuat. Periksa aturan Firestore untuk koleksi chats.</p>`});
+  setTimeout(()=>{const i=$("#cin");if(i)i.focus()},60);
+}
+function cfab(){
+  let f=$("#cfab");const l=myChats();
+  if(!l.length||isAdmin){if(f)f.remove();return}
+  if(!f){f=document.createElement("button");f.id="cfab";f.dataset.a="cfab";document.body.appendChild(f)}
+  f.innerHTML=`<i class="fa-solid fa-comments"></i> Chat Pesanan${l.some(x=>D.chats[x.oid]&&D.chats[x.oid].unreadC)?'<b class="cdot"></b>':""}`;
+}
+A.cfab=()=>{const l=myChats();if(!l.length)return;openChat((l.find(x=>D.chats[x.oid]&&D.chats[x.oid].unreadC)||l[0]).oid,"c")};
+A.chat=i=>openChat(i,"a");
+A.csend=async()=>{
+  const el=$("#cin"),oid=CH.oid;if(!el||!oid)return;
+  const t=el.value;if(!t.trim())return;el.value="";
+  if(!await chatSend(oid,isAdmin&&(D.orders&&D.orders[oid])?"a":"c",t))el.value=t;
+};
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="cin"){e.preventDefault();A.csend()}});
+document.addEventListener("change",e=>{if(e.target.id==="chsel")openChat(e.target.value,"c")});
+/* pelanggan: pantau balasan admin pada chat miliknya */
+if(myChats().length){
+  if(!auth.currentUser)signInAnonymously(auth).catch(()=>{});
+  let on=false;
+  onAuthStateChanged(auth,u=>{if(!u||on)return;on=true;
+    myChats().forEach(x=>onSnapshot(doc(db,"chats",x.oid),s=>{
+      const old=D.chats[x.oid];if(s.exists())D.chats[x.oid]=s.data();
+      if(s.exists()&&s.data().unreadC&&(!old||!old.unreadC)&&CH.oid!==x.oid)toast("Ada balasan baru dari admin");
+      cfab();
+    },()=>{}));});
+}
+cfab();
+
 /* ---- Firebase listeners ---- */
 for(const k of ["categories","products","discounts","promos","bundles","settings","testimonials"])
   onSnapshot(collection(db,k),s=>{
@@ -2633,6 +2714,13 @@ function watchOrders(){
       updStat();
       if(location.hash==="#admin"&&hit&&$("#al"))adminList();
     },()=>{});
+  let c0=true;
+  onSnapshot(collection(db,"chats"),s=>{
+    D.chats=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
+    if(!c0)s.docChanges().forEach(ch=>{const c=ch.doc.data();if(ch.type!=="removed"&&c.lastFrom==="c"&&c.unreadA&&CH.oid!==ch.doc.id)toast("Pesan baru dari "+(c.name||"pelanggan"))});
+    c0=false;
+    if(location.hash==="#admin"&&adm.tab==="orders"&&$("#al"))adminList();
+  },()=>{});
   onSnapshot(collection(db,"orders"),s=>{
     D.orders=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
     const ids=Object.keys(D.orders);
