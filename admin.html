@@ -2811,6 +2811,7 @@ function openChat(oid,role){
     <div class="cqs">${CQ[role].map(q=>`<button type="button" data-a="cq" data-i="${esc(q)}">${esc(q)}</button>`).join("")}</div>
     <div class="chf"><input id="cin" placeholder="Tulis pesan…" maxlength="1500" autocomplete="off"><button class="csb" data-a="csend" aria-label="Kirim"><i class="fa-solid fa-paper-plane"></i></button></div></div>`;
   $("#md").classList.add("open");
+  (auth.currentUser?Promise.resolve():signInAnonymously(auth)).then(()=>{if(CH.oid!==oid||CH.un)return;
   CH.un=onSnapshot(collection(db,"chats",oid,"msgs"),s=>{
     const el=$("#cmsgs");if(!el||CH.oid!==oid)return;
     const ms=s.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);let day="",prev="";
@@ -2819,7 +2820,8 @@ function openChat(oid,role){
       return h+`<div class="cb ${m.from===role?"me":"you"}${g?" g":""}">${cBody(m)}<small>${cHm(m.ts)}</small></div>`}).join(""):
       `<div class="chn"><i class="fa-regular fa-comments" style="font-size:2rem;display:block;margin-bottom:8px;opacity:.5"></i>Belum ada pesan.<br>Tulis pertanyaanmu di bawah.</div>`;
     cPhotos(el);el.scrollTop=el.scrollHeight;markRead(oid,role);
-  },()=>{const el=$("#cmsgs");if(el)el.innerHTML=`<p class="chn">Chat tidak bisa dimuat. Periksa aturan Firestore untuk koleksi chats.</p>`});
+  },e=>{const el=$("#cmsgs");if(el)el.innerHTML=`<p class="chn">Chat tidak bisa dimuat (${esc(e.code||"")}).</p>`});
+  }).catch(e=>{const el=$("#cmsgs");if(el&&CH.oid===oid)el.innerHTML=`<p class="chn">Chat belum aktif (${esc(e.code||"")}). Hubungi penjual.</p>`});
   setTimeout(()=>{const i=$("#cin");if(i&&matchMedia("(pointer:fine)").matches)i.focus()},60);
 }
 /* tinggi chat mengikuti layar yang terlihat (keyboard HP) */
