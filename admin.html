@@ -1399,6 +1399,7 @@ body:has(#dr.open) #cfab,body:has(#md.open) #cfab{display:none}
 .cpt{padding:10px 12px;font-size:.8rem;line-height:1.45}.cpt button{display:block;width:100%;margin-top:8px;padding:10px;background:linear-gradient(135deg,#f4589b,#c2185b);color:#fff;border:0}
 .cbot{font-size:.62rem;color:#9d6b82;padding:0 10px 2px}
 .cpop .cview{max-width:100%;max-height:70vh;border-radius:12px;display:block;margin:0 auto 6px}
+body:has(.dbar) #cfab{display:none}
 </style>
 </head>
 <body>
@@ -2989,7 +2990,7 @@ onAuthStateChanged(auth,async u=>{
     try{isAdmin=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){}
     if(isAdmin)watchOrders();
   }
-  authReady=true;
+  authReady=true;cfab();
   paint();
 });
 paint();
