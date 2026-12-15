@@ -1389,6 +1389,16 @@ body:has(#dr.open) #cfab,body:has(#md.open) #cfab{display:none}
 .cpop b{color:#be185d}
 .cpop a,.cpop button{display:block;width:100%;margin-top:8px;padding:11px;border-radius:99px;font:inherit;font-weight:700;font-size:.85rem;text-decoration:none;cursor:pointer;border:1.5px solid #f9c6da;background:#fff;color:#be185d}
 .cpop a{background:linear-gradient(135deg,#f4589b,#c2185b);color:#fff;border:0}
+
+.cph{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid #f9c6da;background:#fff;color:#db2777;font-size:1rem;cursor:pointer}
+.cphoto{display:block;max-width:100%;max-height:280px;border-radius:12px;cursor:zoom-in;margin-bottom:4px;background:#ffe4f0}
+.cb:has(.cphoto){padding:4px 4px 6px}.cb:has(.cphoto)>span{padding:2px 6px;display:block}
+.cbk{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #fce7f0;font-size:.82rem}
+.cbk>span{flex:1;min-width:0}.cbk b{color:#be185d}.cbk small{display:block;color:#9d6b82;font-size:.7rem}
+.cbk button,.cpt button{border:1.5px solid #f9c6da;background:#fff;color:#be185d;border-radius:99px;padding:6px 12px;font:inherit;font-weight:700;font-size:.74rem;cursor:pointer}
+.cpt{padding:10px 12px;font-size:.8rem;line-height:1.45}.cpt button{display:block;width:100%;margin-top:8px;padding:10px;background:linear-gradient(135deg,#f4589b,#c2185b);color:#fff;border:0}
+.cbot{font-size:.62rem;color:#9d6b82;padding:0 10px 2px}
+.cpop .cview{max-width:100%;max-height:70vh;border-radius:12px;display:block;margin:0 auto 6px}
 </style>
 </head>
 <body>
@@ -2340,7 +2350,7 @@ async function placeOrder(){
     +"\n\nNo. WA: "+o.phone+"\nAlamat: "+addr;
   cart=[];code="";step=1;uc=0;ck.addr="";renderCart();
   $("#dr").classList.remove("open");
-  if(oid){saveChat(oid,o.name,o.phone);toast("Pesanan tersimpan!");await chatSend(oid,"c",msg,t.l.map(x=>({id:x.pid||(x.picks&&x.picks[0]&&x.picks[0].pid)||"",img:String(x.img||"").length<500?x.img||"":""})));openChat(oid,"c");cfab();return}
+  if(oid){saveChat(oid,o.name,o.phone);toast("Pesanan tersimpan!");await chatSend(oid,"c",msg,t.l.map(x=>({id:x.pid||(x.picks&&x.picks[0]&&x.picks[0].pid)||"",img:String(x.img||"").length<500?x.img||"":""})));await chatSend(oid,"b",cPayText(pay),null,"","pay");openChat(oid,"c");cfab();return}
   toast("Pesanan dikirim lewat WhatsApp");
   const wa=waNum((D.settings&&D.settings.wa)||DEFAULT_WA);
   const url=`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
@@ -2746,17 +2756,50 @@ const myChats=()=>{try{return JSON.parse(localStorage.getItem("to_chats")||"[]")
 const saveChat=(oid,name,phone)=>{try{const l=myChats().filter(x=>x.oid!==oid);l.unshift({oid,name,phone,ts:Date.now()});localStorage.setItem("to_chats",JSON.stringify(l.slice(0,10)))}catch(e){}};
 const cTime=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 function chatStop(){if(CH.un){CH.un();CH.un=null}CH.oid=null}
-async function chatSend(oid,role,text,items){
-  text=String(text||"").trim().slice(0,1500);if(!text)return false;
+const BANKS=[["BCA","7435964826","LIDYANA"],["BRI","1223 0106 1985 509","LIDYANA"],["Mandiri","1510011015234","Lidyana"]];
+const cPayText=pay=>"Terima kasih kak, pesananmu sudah kami terima 🌸\nBisa transfer ke:\n"+BANKS.map(b=>`${b[0]} ${b[1]} an ${b[2]}`).join("\n")+" ya kak\n\nTotal transfer: "+rp(pay)+" (belum ongkir)\n\nSetelah transfer, mohon kirim foto bukti transfer di chat ini ya kak 📸";
+const CPH={};
+async function chatSend(oid,role,text,items,img,kind){
+  text=String(text||"").trim().slice(0,1500);if(!text&&!img)return false;
   try{
     if(!auth.currentUser)await signInAnonymously(auth);
-    const now=Date.now(),m=role==="c"?(myChats().find(x=>x.oid===oid)||{}):{};
-    await setDoc(doc(db,"chats",oid),{oid,...(role==="c"?{name:m.name||"",phone:m.phone||""}:{}),last:text.slice(0,80),lastFrom:role,lastTs:now,
-      unreadA:role==="c",unreadC:role==="a"},{merge:true});
+    const now=Date.now();
+    if(role!=="b"){
+      const m=role==="c"?(myChats().find(x=>x.oid===oid)||{}):{};
+      await setDoc(doc(db,"chats",oid),{oid,...(role==="c"?{name:m.name||"",phone:m.phone||""}:{}),last:(img?"📷 Foto "+text:text).slice(0,80),lastFrom:role,lastTs:now,
+        unreadA:role==="c",unreadC:role==="a"},{merge:true});
+    }
     const ref=collection(db,"chats",oid,"msgs"),base={from:role,text,ts:now};
+    if(img)base.img=img;if(kind)base.kind=kind;
     try{await addDoc(ref,items?{...base,items}:base)}catch(e){if(!items)throw e;await addDoc(ref,base)}
     return true;
   }catch(e){toast("Pesan gagal terkirim: "+(e.code||""));return false}
+}
+function cShrink(file){
+  return new Promise((ok,no)=>{
+    const u=URL.createObjectURL(file),im=new Image();
+    im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("bukan gambar"))};
+    im.onload=()=>{
+      URL.revokeObjectURL(u);
+      let side=1100,q=.72,out="";
+      for(let i=0;i<5;i++){
+        const r=Math.min(1,side/Math.max(im.width,im.height)),c=document.createElement("canvas");
+        c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
+        const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+        out=c.toDataURL("image/jpeg",q);if(out.length<650000)break;side*=.8;q-=.08;
+      }
+      out.length<850000?ok(out):no(new Error("terlalu besar"));
+    };
+    im.src=u;
+  });
+}
+async function cSendPhoto(inp){
+  const f=inp.files[0];inp.value="";if(!f||!CH.oid)return;
+  toast("Mengirim foto…");
+  try{
+    const img=await cShrink(f),i=$("#cin"),cap=i?i.value:"";
+    if(await chatSend(CH.oid,CH.role,cap,null,img)){if(i)i.value="";toast("Foto terkirim")}
+  }catch(e){toast("Foto gagal: "+e.message)}
 }
 function markRead(oid,role){
   const c=D.chats[oid],k=role==="a"?"unreadA":"unreadC";
@@ -2796,8 +2839,18 @@ function cPhotos(root){
 }
 function cBody(m){
   const t=String(m.text||"");
+  if(m.kind==="pay"){
+    const tot=(t.match(/Total transfer: (.*)/)||[])[1]||"";
+    return `<div class="cord"><div class="coh"><i class="fa-solid fa-credit-card"></i> Cara pembayaran<span>Transfer bank</span></div>
+    <div class="cpt">Terima kasih kak, pesananmu sudah kami terima 🌸<br>Bisa transfer ke rekening ini ya kak:</div>
+    ${BANKS.map(b=>`<div class="cbk"><span><b>${esc(b[0])}</b> ${esc(b[1])}<small>a.n. ${esc(b[2])}</small></span><button type="button" data-a="ccp" data-i="${esc(b[1].replace(/\s/g,""))}">Salin</button></div>`).join("")}
+    <div class="csum"><div class="big"><span>Total transfer</span><span>${esc(tot)}</span></div></div>
+    <div class="cpt">Setelah transfer, mohon kirim <b>foto bukti transfer</b> di chat ini ya kak 📸${CH.role==="c"?`<button type="button" data-a="cphoto"><i class="fa-solid fa-camera"></i> Kirim foto bukti transfer</button>`:""}</div></div>`;
+  }
+  let h="";
+  if(m.img){const k=m.ts+"_p";CPH[k]=m.img;h+=`<img class="cphoto" src="${esc(m.img)}" alt="Foto" data-a="cview" data-i="${k}">`}
   if(m.from==="c"&&/^Halo, saya .+ mau order:/.test(t))return cOrder(m);
-  return `<span>${esc(t)}</span>`;
+  return h+(t?`<span>${esc(t)}</span>`:"");
 }
 function openChat(oid,role){
   chatStop();CH.oid=oid;CH.role=role;
@@ -2809,7 +2862,7 @@ function openChat(oid,role){
     ${role==="c"&&ml.length>1?`<div class="csel"><select id="chsel">${ml.map(x=>`<option value="${esc(x.oid)}" ${x.oid===oid?"selected":""}>${esc(x.name||"Pesanan")} · ${cTime(x.ts)}</option>`).join("")}</select></div>`:""}
     <div class="chm" id="cmsgs"><p class="chn">Memuat…</p></div>
     <div class="cqs">${CQ[role].map(q=>`<button type="button" data-a="cq" data-i="${esc(q)}">${esc(q)}</button>`).join("")}</div>
-    <div class="chf"><input id="cin" placeholder="Tulis pesan…" maxlength="1500" autocomplete="off"><button class="csb" data-a="csend" aria-label="Kirim"><i class="fa-solid fa-paper-plane"></i></button></div></div>`;
+    <div class="chf"><button class="cph" data-a="cphoto" aria-label="Kirim foto"><i class="fa-solid fa-camera"></i></button><input type="file" id="cfile" accept="image/*" hidden><input id="cin" placeholder="Tulis pesan…" maxlength="1500" autocomplete="off"><button class="csb" data-a="csend" aria-label="Kirim"><i class="fa-solid fa-paper-plane"></i></button></div></div>`;
   $("#md").classList.add("open");
   (auth.currentUser?Promise.resolve():signInAnonymously(auth)).then(()=>{if(CH.oid!==oid||CH.un)return;
   CH.un=onSnapshot(collection(db,"chats",oid,"msgs"),s=>{
@@ -2817,7 +2870,7 @@ function openChat(oid,role){
     const ms=s.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);let day="",prev="";
     el.innerHTML=ms.length?ms.map(m=>{const d=cDay(m.ts);let h="";if(d!==day){day=d;h=`<div class="csep"><span>${d}</span></div>`}
       const g=prev===m.from&&!h;prev=m.from;
-      return h+`<div class="cb ${m.from===role?"me":"you"}${g?" g":""}">${cBody(m)}<small>${cHm(m.ts)}</small></div>`}).join(""):
+      return h+`<div class="cb ${m.from===role||(role==="a"&&m.from==="b")?"me":"you"}${g?" g":""}">${cBody(m)}<small>${cHm(m.ts)}</small></div>`}).join(""):
       `<div class="chn"><i class="fa-regular fa-comments" style="font-size:2rem;display:block;margin-bottom:8px;opacity:.5"></i>Belum ada pesan.<br>Tulis pertanyaanmu di bawah.</div>`;
     cPhotos(el);el.scrollTop=el.scrollHeight;markRead(oid,role);
   },e=>{const el=$("#cmsgs");if(el)el.innerHTML=`<p class="chn">Chat tidak bisa dimuat (${esc(e.code||"")}).</p>`});
@@ -2863,6 +2916,10 @@ A.cit=k=>{
   cPhotos(w);
 };
 A.citx=()=>{const p=$(".cpop");if(p)p.remove()};
+A.cphoto=()=>{const i=$("#cfile");if(i)i.click()};
+A.cview=k=>{const w=$(".chw");if(!w||!CPH[k])return;A.citx();w.insertAdjacentHTML("beforeend",`<div class="cpop" data-a="citx"><div><img class="cview" src="${esc(CPH[k])}" alt="Foto"><button type="button" data-a="citx">Tutup</button></div></div>`)};
+A.ccp=n=>{(navigator.clipboard?navigator.clipboard.writeText(n):Promise.reject()).then(()=>toast("Nomor rekening disalin")).catch(()=>toast("Nomor: "+n))};
+document.addEventListener("change",e=>{if(e.target.id==="cfile")cSendPhoto(e.target)});
 A.citgo=id=>{chatStop();$("#md").classList.remove("open");location.hash="#p/"+id};
 A.csend=async()=>{
   const el=$("#cin"),oid=CH.oid;if(!el||!oid)return;
