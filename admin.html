@@ -1121,6 +1121,21 @@ body.is-admin #lokasi,body.is-admin .ft,body.is-admin nav [data-i="lokasi"]{disp
 .ord,.inv,.lg{flex-wrap:wrap;gap:10px}
 .ord>span:first-child,.inv .ii,.lg>span:first-child{flex:1 1 240px;min-width:0}
 .ord.done{border-color:#86efac;background:#f7fff9}
+.ord>.obody{flex:1 1 100%;min-width:0;display:grid;gap:4px}
+.ohd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.92rem}
+.ord .oitems .ono{flex:0 0 20px}
+.ord .ohd .bdg{flex:0 0 auto}
+.ometa{color:var(--mut);font-size:.72rem}
+.ometa i{width:14px;text-align:center}
+.oitems{list-style:none;margin:6px 0 2px;padding:0;border:1px solid var(--bd);border-radius:10px;background:#fff}
+.oitems li{display:flex;gap:8px;padding:8px 10px}
+.oitems li+li{border-top:1px dashed var(--bd)}
+.ono{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--pri-soft);color:var(--deep);font-weight:800;font-size:.65rem}
+.onm{flex:1;min-width:0;display:grid;gap:2px}
+.onm small{color:var(--mut)}
+.onm small em{font-style:normal;font-weight:700;color:var(--fg2)}
+.oln{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:2px}
+.otot{display:flex;justify-content:space-between;padding:4px 11px;font-size:.9rem;font-weight:800;color:var(--deep)}
 .oact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .oact select{padding:7px 10px;border-radius:10px;border:1.5px solid var(--bd);background:#fff;font:inherit;font-size:.78rem}
 .pf{font-style:normal;font-weight:800;font-size:.78rem;margin-left:6px}
@@ -1966,22 +1981,70 @@ async function cetak(teks){
 }
 const pAman=f=>f().catch(e=>{if(e.name!=="NotFoundError")toast("Printer: "+e.message)});
 const KOL=48;
-const bs=t=>String(t==null?"":t).replace(/\u00a0/g," ").replace(/[^\x20-\x7e]/g,"");
+const bs=t=>String(t==null?"":t).replace(/\u00a0/g," ").replace(/×/g,"x").replace(/[—–·•]/g,"-").replace(/[^\x20-\x7e]/g,"");
 const baris=(kiri,kanan="")=>{kiri=bs(kiri);kanan=bs(kanan);const sisa=Math.max(8,KOL-kanan.length-1),ls=[];let t=kiri;
   while(t.length>sisa){ls.push(t.slice(0,sisa));t=t.slice(sisa)}
   ls.push(kanan?t.padEnd(KOL-kanan.length)+kanan:t);return ls.join("\n")};
 const tengah=t=>{t=bs(t);return " ".repeat(Math.max(0,Math.floor((KOL-t.length)/2)))+t};
+/* pecah nama item jadi: produk, rincian (varian/ukuran/paket/campuran), jumlah, harga */
+function itemInfo(i){
+  let n=String(i.name||""),m,q=+i.q||0;
+  if((m=n.match(/\s×(\d+)$/))){q=q||+m[1];n=n.slice(0,m.index)}
+  q=q||1;
+  let campur="",paket="",ukuran="",varian="";
+  if((m=n.match(/\s\[([^\]]*?)(?: per paket)?\]$/))){campur=m[1];n=n.slice(0,m.index)}
+  if((m=n.match(/\s·\s([^·]*\(\d+ pcs\))$/))){paket=m[1];n=n.slice(0,m.index)}
+  if((m=n.match(/\s\(([^()]*)\)$/))){ukuran=m[1];n=n.slice(0,m.index)}
+  const k=n.lastIndexOf(" — ");if(k>0){varian=n.slice(k+3);n=n.slice(0,k)}
+  const det=[];
+  if(varian)det.push(["Varian",varian]);
+  if(ukuran)det.push(["Ukuran",ukuran]);
+  if(paket)det.push(["Paket",paket]);
+  if(campur)det.push(["Isi per paket",campur]);
+  const isi={};(i.bits||[]).forEach(id=>{const p=D.products[id];if(p)isi[p.name]=(isi[p.name]||0)+1});
+  const bundel=Object.entries(isi).map(([nm,c])=>c>1?`${nm} ×${c}`:nm).join(", ");
+  if(bundel)det.push(["Isi bundle",bundel]);
+  const harga=+i.price||0;
+  return {nama:n,det,q,harga,satuan:Math.round(harga/q)};
+}
+/* potong teks per kata; baris lanjutan menjorok */
+function bungkus(teks,awal="",lanjut=awal){
+  const out=[];let cur=awal,isi=false;
+  for(let w of bs(teks).split(/\s+/).filter(Boolean)){
+    if(isi&&cur.length+1+w.length>KOL){out.push(cur);cur=lanjut;isi=false}
+    while(!isi&&cur.length+w.length>KOL){const n=KOL-cur.length;out.push(cur+w.slice(0,n));w=w.slice(n);cur=lanjut}
+    cur+=(isi?" ":"")+w;isi=true;
+  }
+  if(isi)out.push(cur);
+  return out.join("\n");
+}
 async function cetakStruk(x){
   if(!pOut)return toast("Sambungkan printer dulu");
-  const en=t=>[...new TextEncoder().encode(t)],gr="-".repeat(KOL);
+  const en=t=>[...new TextEncoder().encode(t)],gr="-".repeat(KOL),gd="=".repeat(KOL);
+  const tebal=t=>[27,69,1,...en(t+"\n"),27,69,0],biasa=t=>en(t+"\n");
+  const items=(x.items||[]).map(itemInfo),sub=items.reduce((z,i)=>z+i.harga,0),total=+x.total||0;
+  const info=(l,v)=>bungkus(v,l.padEnd(9)+": "," ".repeat(11));
   const b=[27,64,                                   /* reset */
-    27,97,1,27,69,1,...en("FOR ME ONLINE\n"),27,69,0, /* tengah + tebal */
-    ...en("STRUK PESANAN\n"),27,97,0,                 /* rata kiri */
-    ...en(gr+"\n"+baris("Tanggal",new Date(x.ts).toLocaleString("id-ID"))+"\n"+baris("Nama",x.name||"")+"\n"+(x.code?baris("Kode",x.code)+"\n":"")+gr+"\n"),
-    ...en((x.items||[]).map(i=>baris(i.name,rp(i.price))).join("\n")+"\n"+gr+"\n"),
-    27,69,1,...en(baris("TOTAL",rp(x.total))+"\n"),27,69,0,
-    ...en(gr+"\n"+tengah("Terima kasih")+"\n\n\n\n"),
-    29,86,66,0];                                      /* potong kertas */
+    27,97,1,29,33,17,...tebal("FOR ME ONLINE"),29,33,0, /* tengah, besar */
+    ...biasa("STRUK PESANAN"),27,97,0,              /* rata kiri */
+    ...biasa(gd),
+    ...biasa(info("Tanggal",new Date(x.ts).toLocaleString("id-ID"))),
+    ...biasa(info("Nama",x.name||"-"))];
+  if(x.phone)b.push(...biasa(info("Telepon",x.phone)));
+  if(x.address)b.push(...biasa(info("Alamat",x.address)));
+  b.push(...biasa(gd),...tebal(baris("PESANAN",items.reduce((z,i)=>z+i.q,0)+" item")),...biasa(gr));
+  items.forEach((it,n)=>{
+    const no=(n+1)+". ",pad=" ".repeat(no.length);
+    b.push(...tebal(bungkus(it.nama,no,pad)));
+    it.det.forEach(([l,v])=>b.push(...biasa(bungkus(l+": "+v,pad,pad+"  "))));
+    b.push(...biasa(baris(pad+it.q+" x "+rp(it.satuan),rp(it.harga))),...biasa(gr));
+  });
+  b.push(...biasa(baris("Subtotal",rp(sub))));
+  if(sub>total)b.push(...biasa(baris("Diskon"+(x.code?" ("+x.code+")":""),"-"+rp(sub-total))));
+  b.push(...tebal(baris("TOTAL",rp(total))));
+  if(x.uniqueCode)b.push(...biasa(baris("Kode unik",rp(x.uniqueCode))),...tebal(baris("TOTAL TRANSFER",rp(x.payTotal||total+(+x.uniqueCode)))),...biasa("(belum termasuk ongkir)"));
+  b.push(...biasa(gd),27,97,1,...biasa("Terima kasih sudah berbelanja"),27,97,0,
+    10,10,10,29,86,66,0);                            /* potong kertas */
   await pOut(new Uint8Array(b));
 }
 async function cetakBarcode(id,n){
@@ -2090,11 +2153,18 @@ function ordList(el){
     const st=x.confirmed?"terjual":(x.status||"baru"),pf=+x.profit||0;
     const opt=["baru","diproses","dikirim","dibatalkan"];if(!opt.includes(st)&&st!=="terjual")opt.push(st);
     return `<div class="it ord ${x.confirmed?"done":""}">
-      <span><b>${esc(x.name)}</b> · ${esc(x.phone)} <span class="bdg ${esc(st)}">${esc(st)}</span><br>${x.address?`<small>${esc(x.address)}</small><br>`:""}
-      <small style="color:var(--mut)">${new Date(x.ts).toLocaleString("id-ID")}${x.code?" · kode "+esc(x.code):""}${x.confirmedAt?" · terjual "+dstr(x.confirmedAt):""}</small><br>
-      ${(x.items||[]).map(i=>esc(i.name)+" "+rp(i.price)).join("<br>")}<br>
-      <b style="color:var(--deep)">${rp(x.total)}</b>${x.uniqueCode?` <small>(kode unik ${+x.uniqueCode||0}, belum ongkir)</small>`:""}
-      ${x.confirmed?` <em class="pf ${pf>=0?"up":"dn"}">${pf>=0?"Laba":"Rugi"} ${rp(Math.abs(pf))}</em>`:""}</span>
+      <div class="obody">
+        <div class="ohd"><b>${esc(x.name)}</b><span class="bdg ${esc(st)}">${esc(st)}</span></div>
+        <div class="ometa"><i class="fa-solid fa-phone"></i> ${esc(x.phone)}</div>
+        ${x.address?`<div class="ometa"><i class="fa-solid fa-location-dot"></i> ${esc(x.address)}</div>`:""}
+        <div class="ometa"><i class="fa-solid fa-clock"></i> ${new Date(x.ts).toLocaleString("id-ID")}${x.code?" · kode "+esc(x.code):""}${x.confirmedAt?" · terjual "+dstr(x.confirmedAt):""}</div>
+        <ol class="oitems">${(x.items||[]).map(itemInfo).map((i,n)=>`<li><span class="ono">${n+1}</span>
+          <div class="onm"><b>${esc(i.nama)}</b>${i.det.map(([l,v])=>`<small>${l}: <em>${esc(v)}</em></small>`).join("")}
+          <div class="oln"><span><strong>${i.q}×</strong> ${rp(i.satuan)}</span><b>${rp(i.harga)}</b></div></div></li>`).join("")}</ol>
+        <div class="otot"><span>Total</span><b>${rp(x.total)}</b></div>
+        ${x.uniqueCode?`<div class="ometa">Kode unik ${+x.uniqueCode||0} · belum termasuk ongkir</div>`:""}
+        ${x.confirmed?`<div><em class="pf ${pf>=0?"up":"dn"}">${pf>=0?"Laba":"Rugi"} ${rp(Math.abs(pf))}</em></div>`:""}
+      </div>
       <span class="oact">
         ${x.confirmed?`<button class="chip" data-a="ucfm" data-i="${x.id}"><i class="fa-solid fa-rotate-left"></i> Batalkan konfirmasi</button>`
         :`<select data-s="${x.id}">${opt.map(s=>`<option ${s===st?"selected":""}>${esc(s)}</option>`).join("")}</select>
