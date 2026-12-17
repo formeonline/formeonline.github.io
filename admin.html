@@ -1994,6 +1994,38 @@ const pAman=async f=>{
   try{await f()}catch(e){if(e.name!=="NotFoundError")toast("Printer: "+e.message)}
   finally{pSibuk=false}
 };
+/* ---- mode TSPL (printer label, mis. 80DL): hasil cetak ESC diterjemahkan ke TSPL ---- */
+function esc2tspl(d){
+  const out=[],en=t=>{for(const c of new TextEncoder().encode(t))out.push(c)};
+  let isi=[],y=16,teks="",tengah=0,tebal=0,besar=1;
+  const tulis=t=>{for(const c of new TextEncoder().encode(t))isi.push(c)};
+  const baris=()=>{
+    if(teks){const t=teks.replace(/"/g,"'").replace(/\\/g,"/"),x=tengah?Math.max(0,Math.floor((576-t.length*12*besar)/2)):0;
+      for(let k=0;k<=tebal;k++)tulis(`TEXT ${x+k},${y},"2",0,${besar},${besar},"${t}"\r\n`)}
+    teks="";y+=besar>1?48:28};
+  const halaman=()=>{if(teks)baris();if(!isi.length)return;
+    en(`SIZE 72 mm,${Math.ceil((y+16)/8)} mm\r\nGAP 0 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\n`);
+    for(const c of isi)out.push(c);en("PRINT 1\r\n");isi=[];y=16};
+  for(let i=0;i<d.length;i++){const c=d[i];
+    if(c===27){const k=d[++i];
+      if(k===97)tengah=d[++i];else if(k===69)tebal=d[++i]?1:0;else if(k===100){if(teks)baris();y+=d[++i]*28}}
+    else if(c===29){const k=d[++i];
+      if(k===33)besar=d[++i]?2:1;
+      else if(k===86){i+=2;halaman()}
+      else if(k===118){const bpr=d[i+3]+256*d[i+4],h=d[i+5]+256*d[i+6],n=bpr*h;i+=7;
+        tulis(`BITMAP 0,${y},${bpr},${h},0,`);for(let j=0;j<n;j++)isi.push(~d[i+j]&255);tulis("\r\n");y+=h;i+=n-1}}
+    else if(c===10)baris();
+    else teks+=String.fromCharCode(c);
+  }
+  halaman();
+  return new Uint8Array(out);
+}
+const pCetak=f=>pAman(async()=>{
+  if(!pOut)return f();
+  const asli=pOut,isi=[];pOut=async d=>{for(const c of d)isi.push(c)};
+  try{await f()}finally{pOut=asli}
+  if(isi.length)await asli(esc2tspl(isi));
+});
 const KOL=48;
 const bs=t=>String(t==null?"":t).replace(/\u00a0/g," ").replace(/×/g,"x").replace(/[—–·•]/g,"-").replace(/[^\x20-\x7e]/g,"");
 const baris=(kiri,kanan="")=>{
@@ -2705,11 +2737,11 @@ edit(i){adm.edit=i;adminForm();scrollTo(0,0)},
 pspp(){pAman(sambungSPP)},
 bcm(){bcModal()},
 bct(i){const k=bcSel.indexOf(i);if(k>=0)bcSel.splice(k,1);else if(bcSel.length>=4)return toast("Maksimal 4 produk");else bcSel.push(i);bcRefresh()},
-pbc4(){const n=Math.max(1,Math.min(20,Math.floor(+($("#bcr")||{}).value)||1));pAman(()=>cetakBarcode4([...bcSel],n))},
-pbc(i){const n=Math.max(1,Math.min(50,Math.floor(+($("#bcn")||{}).value)||1));pAman(()=>cetakBarcode(i,n))},
+pbc4(){const n=Math.max(1,Math.min(20,Math.floor(+($("#bcr")||{}).value)||1));pCetak(()=>cetakBarcode4([...bcSel],n))},
+pbc(i){const n=Math.max(1,Math.min(50,Math.floor(+($("#bcn")||{}).value)||1));pCetak(()=>cetakBarcode(i,n))},
 pble(){pAman(sambungBLE)},
-ptes(){pAman(()=>cetak("TES CETAK 80 mm\n"+"0123456789".repeat(4)+"01234567\nKalau angka di atas satu baris penuh,\nlebar kertas sudah pas."))},
-pstruk(i){const x=D.orders[i];if(x)pAman(()=>cetakStruk(x))},
+ptes(){pCetak(()=>cetak("TES CETAK 80 mm\n"+"0123456789".repeat(4)+"01234567\nKalau angka di atas satu baris penuh,\nlebar kertas sudah pas."))},
+pstruk(i){const x=D.orders[i];if(x)pCetak(()=>cetakStruk(x))},
 cancel(){adm.edit=null;adm.add=false;adminForm()},
 qadd(i){adm.tab=i;adm.edit=null;adm.add=true;adm.lq="";paint();const m=$(".dmain");if(m)m.scrollIntoView({behavior:"smooth"})},
 tw(){
