@@ -1975,7 +1975,11 @@ async function sambungBLE(){
   for(const sv of await gatt.getPrimaryServices()){ch=(await sv.getCharacteristics()).find(c=>c.properties.write||c.properties.writeWithoutResponse);if(ch)break}
   if(!ch)throw new Error("Saluran cetak tidak ditemukan");
   pOut=async data=>{if(!dev.gatt.connected)throw new Error("Printer terputus, sambungkan lagi");
-    for(let i=0;i<data.length;i+=20){const c=data.slice(i,i+20);await(ch.properties.write?ch.writeValueWithResponse(c):ch.writeValueWithoutResponse(c))}};
+    for(let i=0;i<data.length;i+=20){const c=data.slice(i,i+20);let t;
+      try{await Promise.race([ch.properties.write?ch.writeValueWithResponse(c):ch.writeValueWithoutResponse(c),
+        new Promise((_,no)=>{t=setTimeout(()=>no(new Error("tidak merespons")),8000)})])}
+      catch(e){dev.gatt.disconnect();pOut=null;pStat("Belum tersambung");throw new Error("Kiriman gagal, sambungkan printer lagi")}
+      finally{clearTimeout(t)}}};
   pStat("Tersambung (BLE) "+(dev.name||""));
 }
 async function cetak(teks){
@@ -1983,12 +1987,21 @@ async function cetak(teks){
   const bersih=teks.replace(/\u00a0/g," ").replace(/[^\x0a\x20-\x7e]/g,"");
   await pOut(new Uint8Array([27,64,...new TextEncoder().encode(bersih),10,10,10]));
 }
-const pAman=f=>f().catch(e=>{if(e.name!=="NotFoundError")toast("Printer: "+e.message)});
+let pSibuk=false;
+const pAman=async f=>{
+  if(pSibuk)return toast("Printer masih bekerja, tunggu sebentar");
+  pSibuk=true;
+  try{await f()}catch(e){if(e.name!=="NotFoundError")toast("Printer: "+e.message)}
+  finally{pSibuk=false}
+};
 const KOL=48;
 const bs=t=>String(t==null?"":t).replace(/\u00a0/g," ").replace(/×/g,"x").replace(/[—–·•]/g,"-").replace(/[^\x20-\x7e]/g,"");
-const baris=(kiri,kanan="")=>{kiri=bs(kiri);kanan=bs(kanan);const sisa=Math.max(8,KOL-kanan.length-1),ls=[];let t=kiri;
-  while(t.length>sisa){ls.push(t.slice(0,sisa));t=t.slice(sisa)}
-  ls.push(kanan?t.padEnd(KOL-kanan.length)+kanan:t);return ls.join("\n")};
+const baris=(kiri,kanan="")=>{
+  const ls=bungkus(kiri,(bs(kiri).match(/^ */)||[""])[0]).split("\n");kanan=bs(kanan);
+  if(kanan){const t=ls[ls.length-1];
+    if(t.length+1+kanan.length<=KOL)ls[ls.length-1]=t.padEnd(KOL-kanan.length)+kanan;
+    else ls.push(kanan.padStart(KOL))}
+  return ls.join("\n")};
 const tengah=t=>{t=bs(t);return " ".repeat(Math.max(0,Math.floor((KOL-t.length)/2)))+t};
 /* pecah nama item jadi: produk, rincian (varian/ukuran/paket/campuran), jumlah, harga */
 function itemInfo(i){
